@@ -398,24 +398,6 @@ export const Chessboard3D: React.FC = () => {
 
   return (
     <div className="relative aspect-square w-[min(92vw,calc(100vh-165px),660px)] h-[min(92vw,calc(100vh-165px),660px)] xl:w-[min(92vw,calc(100vh-165px),700px)] xl:h-[min(92vw,calc(100vh-165px),700px)] 2xl:w-[min(92vw,calc(100vh-165px),750px)] 2xl:h-[min(92vw,calc(100vh-165px),750px)] rounded-2xl overflow-hidden shadow-luxury border border-amber-900/50 bg-gradient-to-b from-[#12141a] to-[#0a0b0e]">
-      {/* 3D Cinematic Floating Action Badge */}
-      {activeCombat && combatProgress !== null && (
-        <div className="absolute top-4 left-1/2 -translate-x-1/2 z-30 pointer-events-none transition-all duration-200">
-          {combatProgress >= 0.25 && combatProgress < 0.55 && (
-            <div className="px-4 py-1.5 rounded-full bg-black/85 border border-amber-400 text-amber-300 text-xs sm:text-sm font-bold tracking-widest shadow-[0_0_24px_rgba(245,158,11,0.85)] animate-bounce flex items-center gap-2">
-              <span>⚔️</span>
-              <span>3D MARTIAL SKILL CLASH!</span>
-            </div>
-          )}
-          {combatProgress >= 0.55 && combatProgress < 0.85 && (
-            <div className="px-4 py-1.5 rounded-full bg-black/90 border border-red-500 text-red-300 text-xs sm:text-sm font-bold tracking-widest shadow-[0_0_28px_rgba(239,68,68,0.95)] animate-pulse flex items-center gap-2">
-              <span>💥</span>
-              <span>GUARD BROKEN — LETHAL FINISHER!</span>
-            </div>
-          )}
-        </div>
-      )}
-
       <Suspense
         fallback={
           <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-stone-400">

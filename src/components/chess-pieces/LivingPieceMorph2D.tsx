@@ -452,7 +452,6 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
   const [act, setAct] = useState<'transmute' | 'clash' | 'finisher' | 'victory'>('transmute');
   const [clashSubPhase, setClashSubPhase] = useState<'strike1' | 'counter2'>('strike1');
   const [showImpactFlash, setShowImpactFlash] = useState(false);
-  const [combatText, setCombatText] = useState<string | null>(null);
 
   const fromCoords = useMemo(() => getSquareCoords(fromSquare, orientation), [fromSquare, orientation]);
   const toCoords = useMemo(() => getSquareCoords(toSquare, orientation), [toSquare, orientation]);
@@ -471,21 +470,18 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
       setAct('clash');
       setClashSubPhase('strike1');
       sound.playCombatParry(); // Real steel clash audio!
-      setCombatText('⚔️ SKILL CLASH!');
     }, 450);
 
     // Defender counter-blow (at 800ms)
     const tCounter = setTimeout(() => {
       setClashSubPhase('counter2');
       sound.playCombatParry();
-      setCombatText('🛡️ PARRY & DEFLECT!');
     }, 800);
 
     // Act 3: Guard Broken & Lethal Finisher (at 1150ms)
     const tFinisher = setTimeout(() => {
       setAct('finisher');
       setShowImpactFlash(true);
-      setCombatText('💥 GUARD BROKEN — LETHAL FINISHER!');
       sound.playCombatFinisher(attackerType, victimType); // Real animal/human audio!
 
       setTimeout(() => setShowImpactFlash(false), 160);
@@ -494,7 +490,6 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
     // Act 4: Victory Settle & Staunton Transmutation (at 1800ms)
     const tVictory = setTimeout(() => {
       setAct('victory');
-      setCombatText(null);
     }, 1800);
 
     // Completion (at 2250ms)
@@ -529,9 +524,6 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
         className="absolute w-[12.5%] h-[12.5%] rounded-xl border-2 border-amber-400 bg-amber-500/15 shadow-[0_0_24px_rgba(245,158,11,0.55)] flex items-center justify-center z-10"
       >
         <div className="w-[85%] h-[85%] rounded-full border border-dashed border-amber-300 animate-spin" />
-        <span className="absolute bottom-1 text-[8px] sm:text-[10px] font-mono font-bold tracking-widest text-amber-300 uppercase drop-shadow">
-          ATTACK
-        </span>
       </motion.div>
 
       {/* 2. Box 2 Defense Ward Sigil: Defender Target Square */}
@@ -547,9 +539,6 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
         className="absolute w-[12.5%] h-[12.5%] rounded-xl border-2 border-sky-400 bg-sky-500/15 shadow-[0_0_24px_rgba(56,189,248,0.55)] flex items-center justify-center z-10"
       >
         <div className="w-[85%] h-[85%] rounded-full border border-dashed border-sky-300 animate-spin" />
-        <span className="absolute bottom-1 text-[8px] sm:text-[10px] font-mono font-bold tracking-widest text-sky-300 uppercase drop-shadow">
-          DEFEND
-        </span>
       </motion.div>
 
       {/* 3. Glowing Combat Charge Path between Box 1 and Box 2 */}
@@ -576,26 +565,7 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
         />
       )}
 
-      {/* 5. Floating Martial Combat Badge Banner */}
-      {combatText && (
-        <motion.div
-          key={combatText}
-          initial={{ opacity: 0, y: -10, scale: 0.85 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.9 }}
-          transition={{ duration: 0.2 }}
-          style={{
-            left: `${(fromCoords.centerPctX + toCoords.centerPctX) / 2}%`,
-            top: `${Math.min(fromCoords.centerPctY, toCoords.centerPctY) - 5}%`,
-            transform: 'translate(-50%, -100%)',
-          }}
-          className="absolute z-50 pointer-events-none px-3 py-1 rounded-full bg-black/85 border border-amber-400 text-amber-300 text-[10px] sm:text-[12px] font-bold tracking-wider shadow-[0_0_20px_rgba(245,158,11,0.8)] whitespace-nowrap"
-        >
-          {combatText}
-        </motion.div>
-      )}
-
-      {/* 6. Living Attacker Creature (Charges from Box 1 to Box 2 & Fights) */}
+      {/* 5. Living Attacker Creature (Charges from Box 1 to Box 2 & Fights) */}
       <motion.div
         style={{ left: `${fromCoords.pctX}%`, top: `${fromCoords.pctY}%` }}
         className="absolute w-[12.5%] h-[12.5%] z-30 flex items-center justify-center overflow-visible"
