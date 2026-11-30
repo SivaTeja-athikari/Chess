@@ -49,7 +49,7 @@ export const App: React.FC = () => {
   const bottomColor = orientation === 'w' ? 'w' : 'b';
 
   return (
-    <div className="h-screen w-screen overflow-hidden bg-[#0a0b0e] text-slate-100 flex flex-col font-sans select-none selection:bg-amber-500/30">
+    <div className="h-[100dvh] w-screen overflow-hidden bg-[#0a0b0e] text-slate-100 flex flex-col font-sans select-none selection:bg-amber-500/30">
       {/* Top Navigation Bar (Fixed 56px height, no-overflow guaranteed) */}
       <TopNav
         onOpenSettings={() => setIsSettingsOpen(true)}
@@ -60,18 +60,18 @@ export const App: React.FC = () => {
       />
 
       {/* Main Full-Width Studio Layout */}
-      <main className="flex-1 h-[calc(100vh-3.5rem)] overflow-hidden p-1.5 sm:p-2 lg:p-2.5 flex items-center justify-center">
-        <div className="w-full max-w-[1780px] h-full flex flex-col lg:flex-row items-center justify-center gap-3 lg:gap-4 xl:gap-5 2xl:gap-6">
+      <main className="flex-1 min-h-0 overflow-y-auto lg:overflow-hidden p-1.5 sm:p-2 lg:p-2.5 flex items-start lg:items-center justify-center">
+        <div className="w-full max-w-[1780px] min-h-full xl:h-full flex flex-col xl:flex-row items-center justify-start xl:justify-center gap-3 lg:gap-4 xl:gap-5 2xl:gap-6">
           
           {/* Left Column: Match Intel, Opening Theory & Material Balance (Desktop >= 1024px) */}
-          <div className="hidden lg:flex w-[260px] xl:w-[290px] 2xl:w-[320px] shrink-0 h-[min(90vw,calc(100vh-90px),720px)] flex-col justify-between py-1">
+          <div className="hidden xl:flex w-[260px] xl:w-[290px] 2xl:w-[320px] shrink-0 h-[min(90vw,calc(100vh-90px),720px)] flex-col justify-between py-1">
             <MatchIntelPanel />
           </div>
 
           {/* Center Column: Grandmaster Chess Arena (Hero Board + Integrated Player Cards) */}
-          <div className="flex flex-col items-center justify-center shrink-0 space-y-1 py-0.5">
+          <div className="w-full xl:w-auto flex flex-col items-center justify-start xl:justify-center shrink-0 space-y-1 py-0.5">
             {/* Top Opponent Player Card */}
-            <div className="w-[min(92vw,calc(100vh-165px),660px)] xl:w-[min(92vw,calc(100vh-165px),700px)] 2xl:w-[min(92vw,calc(100vh-165px),750px)]">
+            <div className="w-[calc(100vw-12px)] max-w-[660px] sm:w-[min(92vw,calc(100vh-165px),660px)] xl:w-[min(92vw,calc(100vh-165px),700px)] xl:max-w-none 2xl:w-[min(92vw,calc(100vh-165px),750px)]">
               <PlayerCard
                 color={topColor}
                 profile={topPlayer}
@@ -106,7 +106,7 @@ export const App: React.FC = () => {
             </div>
 
             {/* Bottom Player Card */}
-            <div className="w-[min(92vw,calc(100vh-165px),660px)] xl:w-[min(92vw,calc(100vh-165px),700px)] 2xl:w-[min(92vw,calc(100vh-165px),750px)]">
+            <div className="w-[calc(100vw-12px)] max-w-[660px] sm:w-[min(92vw,calc(100vh-165px),660px)] xl:w-[min(92vw,calc(100vh-165px),700px)] xl:max-w-none 2xl:w-[min(92vw,calc(100vh-165px),750px)]">
               <PlayerCard
                 color={bottomColor}
                 profile={bottomPlayer}
@@ -116,12 +116,12 @@ export const App: React.FC = () => {
           </div>
 
           {/* Right Column: Spacious Game Studio & Notation Timeline */}
-          <div className="w-full max-w-[min(92vw,660px)] lg:w-[330px] xl:w-[360px] 2xl:w-[390px] shrink-0 h-[min(90vw,calc(100vh-90px),720px)] flex flex-col gap-2 py-1">
+          <div className="w-full max-w-[calc(100vw-12px)] sm:max-w-[min(92vw,660px)] xl:w-[330px] xl:max-w-none 2xl:w-[390px] shrink-0 h-auto xl:h-[min(90vw,calc(100vh-90px),720px)] flex flex-col gap-2 py-1 pb-3 xl:pb-1">
             {/* Control Bar (Zero-overflow 2-tier toolbar) */}
             <ControlBar onOpenSettings={() => setIsSettingsOpen(true)} />
 
             {/* Move History & Replay Timeline (Expands to fill vertical studio height) */}
-            <div className="flex-1 min-h-0 overflow-hidden">
+            <div className="h-[360px] sm:h-[420px] xl:h-auto xl:flex-1 min-h-0 overflow-hidden">
               <MoveHistoryPanel />
             </div>
           </div>

@@ -49,8 +49,8 @@ export const TopNav: React.FC<TopNavProps> = ({
   };
 
   return (
-    <header className="w-full h-14 shrink-0 border-b border-stone-800/80 bg-[#0a0b0e]/95 backdrop-blur-xl z-40 px-3 sm:px-6">
-      <div className="w-full h-full max-w-[1780px] mx-auto flex items-center justify-between gap-2">
+    <header className="w-full h-14 shrink-0 border-b border-stone-800/80 bg-[#0a0b0e]/95 backdrop-blur-xl z-40 px-2 sm:px-6">
+      <div className="w-full h-full max-w-[1780px] mx-auto flex items-center justify-between gap-1 sm:gap-2 min-w-0">
         {/* Left: Brand & Logo */}
         <div 
           onClick={onOpenGameModes}
@@ -59,7 +59,7 @@ export const TopNav: React.FC<TopNavProps> = ({
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl flex items-center justify-center bg-gradient-to-tr from-amber-600 via-amber-400 to-amber-200 text-stone-950 shadow-gold-glow group-hover:scale-105 transition-transform">
             <Crown className="w-4 h-4 sm:w-5 sm:h-5" />
           </div>
-          <div className="flex flex-col">
+          <div className="hidden sm:flex flex-col">
             <div className="flex items-center gap-1.5">
               <span className="font-display font-extrabold text-sm sm:text-base tracking-wider text-gold-gradient uppercase leading-none">
                 Grandmaster
@@ -158,23 +158,23 @@ export const TopNav: React.FC<TopNavProps> = ({
         <div className="flex lg:hidden items-center">
           <button
             onClick={onOpenGameModes}
-            className="flex items-center gap-1.5 py-1 px-2.5 rounded-lg bg-stone-900 border border-stone-800 text-xs font-semibold text-amber-300 hover:bg-stone-800 transition-colors"
+            className="flex items-center gap-1 py-1 px-2 sm:gap-1.5 sm:px-2.5 rounded-lg bg-stone-900 border border-stone-800 text-[11px] sm:text-xs font-semibold text-amber-300 hover:bg-stone-800 transition-colors max-w-[112px] sm:max-w-none"
           >
-            <span>{getModeLabel()}</span>
+            <span className="truncate">{getModeLabel()}</span>
             <ChevronDown className="w-3.5 h-3.5 opacity-70" />
           </button>
         </div>
 
         {/* Right Actions: Guaranteed no-overflow margin */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
           <motion.button
             whileHover={{ scale: 1.04 }}
             whileTap={{ scale: 0.96 }}
             onClick={onOpenGameModes}
-            className="flex items-center gap-1.5 py-1.5 px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-xs shadow-gold-glow transition-all"
+            className="flex items-center gap-1.5 py-1.5 px-2 sm:px-3 rounded-xl bg-gradient-to-r from-amber-500 to-amber-600 hover:from-amber-400 hover:to-amber-500 text-stone-950 font-bold text-xs shadow-gold-glow transition-all"
           >
             <PlusCircle className="w-3.5 h-3.5" />
-            <span>New Game</span>
+            <span className="hidden sm:inline">New Game</span>
           </motion.button>
 
           <motion.button

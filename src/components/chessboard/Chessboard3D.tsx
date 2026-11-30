@@ -397,7 +397,7 @@ export const Chessboard3D: React.FC = () => {
   const { activeCombat } = useChessStore();
 
   return (
-    <div className="relative aspect-square w-[min(92vw,calc(100vh-165px),660px)] h-[min(92vw,calc(100vh-165px),660px)] xl:w-[min(92vw,calc(100vh-165px),700px)] xl:h-[min(92vw,calc(100vh-165px),700px)] 2xl:w-[min(92vw,calc(100vh-165px),750px)] 2xl:h-[min(92vw,calc(100vh-165px),750px)] rounded-2xl overflow-hidden shadow-luxury border border-amber-900/50 bg-gradient-to-b from-[#12141a] to-[#0a0b0e]">
+    <div className="relative aspect-square w-[calc(100vw-12px)] max-w-[660px] h-auto sm:w-[min(92vw,calc(100vh-165px),660px)] sm:h-[min(92vw,calc(100vh-165px),660px)] xl:w-[min(92vw,calc(100vh-165px),700px)] xl:h-[min(92vw,calc(100vh-165px),700px)] 2xl:w-[min(92vw,calc(100vh-165px),750px)] 2xl:h-[min(92vw,calc(100vh-165px),750px)] rounded-2xl overflow-hidden shadow-luxury border border-amber-900/50 bg-gradient-to-b from-[#12141a] to-[#0a0b0e]">
       <Suspense
         fallback={
           <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-stone-400">
