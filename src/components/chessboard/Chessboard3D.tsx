@@ -34,9 +34,14 @@ function getCoordsFromSquare(square: Square, orientation: Color): [number, numbe
 interface CameraControllerProps {
   cameraPreset: 'perspective' | 'topdown' | 'lowangle';
   controlsRef: React.RefObject<any>;
+  combatProgress: number | null;
 }
 
-const CameraController: React.FC<CameraControllerProps> = ({ cameraPreset, controlsRef }) => {
+const CameraController: React.FC<CameraControllerProps> = ({
+  cameraPreset,
+  controlsRef,
+  combatProgress,
+}) => {
   const { activeCombat, orientation } = useChessStore();
   const targetCamPos = useRef(new THREE.Vector3(0, 8.8, 9.4));
   const targetLookAt = useRef(new THREE.Vector3(0, 0.25, 0.1));
@@ -46,7 +51,20 @@ const CameraController: React.FC<CameraControllerProps> = ({ cameraPreset, contr
   useEffect(() => {
     if (activeCombat && activeCombat.id !== prevCombatId.current) {
       prevCombatId.current = activeCombat.id;
-      shakeRef.current = 0.38;
+      shakeRef.current = 0.18; // initial parry tremor
+
+      const tParry = setTimeout(() => {
+        shakeRef.current = 0.26;
+      }, 620);
+
+      const tImpact = setTimeout(() => {
+        shakeRef.current = 0.52; // heavy stone-shatter impact shake
+      }, 1230); // ~0.55 * 2250ms
+
+      return () => {
+        clearTimeout(tParry);
+        clearTimeout(tImpact);
+      };
     }
   }, [activeCombat]);
 
@@ -70,20 +88,60 @@ const CameraController: React.FC<CameraControllerProps> = ({ cameraPreset, contr
         break;
     }
 
-    // Dynamic Live In-Board Battle Director: Centers on the Two-Box Duel Arena!
-    if (activeCombat) {
+    // Hollywood 3-Shot Battle Director: Approach -> Side Clash -> Impact Crane Pullback
+    let lerpSpeed = 4.5;
+    if (activeCombat && combatProgress !== null) {
       const [fx, , fz] = getCoordsFromSquare(activeCombat.fromSquare, orientation);
       const [bx, , bz] = getCoordsFromSquare(activeCombat.square, orientation);
-      const midX = (fx + bx) / 2;
-      const midZ = (fz + bz) / 2;
-      targetLookAt.current.set(midX * 0.7, 0.4, midZ * 0.7 + 0.1);
-      targetCamPos.current.set(midX * 0.35 + 2.5, 6.8, midZ * 0.35 + 7.5);
+      const dx = bx - fx;
+      const dz = bz - fz;
+      const dist = Math.hypot(dx, dz) || 1;
+      const dirX = dx / dist;
+      const dirZ = dz / dist;
+      // Perpendicular vector for dramatic side-angle clash shot
+      const perpX = -dirZ;
+      const perpZ = dirX;
+
+      const clashX = THREE.MathUtils.lerp(fx, bx, 0.68);
+      const clashZ = THREE.MathUtils.lerp(fz, bz, 0.68);
+
+      if (combatProgress < 0.28) {
+        // Shot 1: Low-Angle Hero Tracking Push-In behind attacker
+        const p = combatProgress / 0.28;
+        targetLookAt.current.set(clashX, 0.65, clashZ);
+        targetCamPos.current.set(
+          fx - dirX * (3.2 - p * 0.8) + perpX * 2.1,
+          3.8 - p * 0.6,
+          fz - dirZ * (3.2 - p * 0.8) + perpZ * 2.1 + 1.2
+        );
+        lerpSpeed = 6.0;
+      } else if (combatProgress < 0.56) {
+        // Shot 2: Tight Side-Angle Clash Close-Up with slow orbit
+        const p = (combatProgress - 0.28) / 0.28;
+        targetLookAt.current.set(clashX, 0.72, clashZ);
+        targetCamPos.current.set(
+          clashX + perpX * 3.4 - dirX * (0.8 - p * 1.1),
+          2.85,
+          clashZ + perpZ * 3.4 - dirZ * (0.8 - p * 1.1) + 0.8
+        );
+        lerpSpeed = 7.5;
+      } else {
+        // Shot 3: Stone-Shatter Impact Crane Pullback
+        const p = (combatProgress - 0.56) / 0.44;
+        targetLookAt.current.set(bx * 0.8, 0.55, bz * 0.8);
+        targetCamPos.current.set(
+          bx + perpX * (3.2 + p * 1.4),
+          3.4 + p * 2.4,
+          bz + 4.4 + p * 2.2
+        );
+        lerpSpeed = 5.0;
+      }
     } else {
       targetLookAt.current.copy(baseLook);
       targetCamPos.current.copy(basePos);
     }
 
-    camera.position.lerp(targetCamPos.current, Math.min(1, delta * 4));
+    camera.position.lerp(targetCamPos.current, Math.min(1, delta * lerpSpeed));
 
     // Visceral kinetic camera shudder on battlefield captures
     if (shakeRef.current > 0.002) {
@@ -93,7 +151,7 @@ const CameraController: React.FC<CameraControllerProps> = ({ cameraPreset, contr
     }
 
     if (controlsRef.current) {
-      controlsRef.current.target.lerp(targetLookAt.current, Math.min(1, delta * 4));
+      controlsRef.current.target.lerp(targetLookAt.current, Math.min(1, delta * lerpSpeed));
       controlsRef.current.update();
     }
   });
@@ -191,7 +249,24 @@ const Board3DScene: React.FC<Board3DSceneProps> = ({
 
   return (
     <>
-      <CameraController cameraPreset={cameraPreset} controlsRef={controlsRef} />
+      <CameraController
+        cameraPreset={cameraPreset}
+        controlsRef={controlsRef}
+        combatProgress={combatProgress}
+      />
+
+      {/* Dramatic Duel Torchlight Spotlight during combat */}
+      {activeCombat && (() => {
+        const [bx, , bz] = getCoordsFromSquare(activeCombat.square, orientation);
+        return (
+          <pointLight
+            position={[bx, 2.8, bz]}
+            intensity={12}
+            distance={6}
+            color="#fbbf24"
+          />
+        );
+      })()}
 
       <ambientLight intensity={0.65} />
       
@@ -349,7 +424,7 @@ const Board3DScene: React.FC<Board3DSceneProps> = ({
         })
       )}
 
-      {/* 1. Defeated Combatant Ghost Piece Dying on Square */}
+      {/* 1. Defeated Combatant Stone Statue Shattering on Square */}
       {activeCombat && combatProgress !== null && (
         <DyingPiece3D
           key={`dying-${activeCombat.id}`}
@@ -357,6 +432,11 @@ const Board3DScene: React.FC<Board3DSceneProps> = ({
           color={activeCombat.victimColor}
           attackerType={activeCombat.attackerType}
           targetPos={getCoordsFromSquare(activeCombat.square, orientation)}
+          fromPosition={
+            activeCombat.fromSquare
+              ? getCoordsFromSquare(activeCombat.fromSquare, orientation)
+              : undefined
+          }
           progress={combatProgress}
         />
       )}

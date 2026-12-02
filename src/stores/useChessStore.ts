@@ -643,9 +643,8 @@ export const useChessStore = create<ChessState>((set, get) => {
           const victimType = (move.captured as PieceType) || 'p';
           const attackerType = move.piece as PieceType;
 
-          sound.playCombatClash(attackerType, victimType);
-
           if (get().cinematicBattleMode) {
+            sound.playCombatCharge(attackerType);
             combatEvent = {
               id: `${Date.now()}-${from}-${to}`,
               attackerColor: move.color,
@@ -658,6 +657,8 @@ export const useChessStore = create<ChessState>((set, get) => {
               isEnPassant,
               timestamp: Date.now(),
             };
+          } else {
+            sound.playCapture();
           }
         } else if (move.flags.includes('k') || move.flags.includes('q')) {
           sound.playCastle();

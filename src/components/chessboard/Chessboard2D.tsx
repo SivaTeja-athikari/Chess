@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Square, PieceType, Color } from '../../types/chess';
 import { useChessStore } from '../../stores/useChessStore';
@@ -29,6 +29,26 @@ export const Chessboard2D: React.FC = () => {
 
   const theme = BOARD_THEMES[boardTheme];
   const [draggedSquare, setDraggedSquare] = useState<Square | null>(null);
+  const [boardShake, setBoardShake] = useState<'none' | 'parry' | 'smash'>('none');
+
+  useEffect(() => {
+    if (!activeCombat) {
+      setBoardShake('none');
+      return;
+    }
+
+    const tParry = setTimeout(() => setBoardShake('parry'), 450);
+    const tParryEnd = setTimeout(() => setBoardShake('none'), 650);
+    const tSmash = setTimeout(() => setBoardShake('smash'), 1150);
+    const tSmashEnd = setTimeout(() => setBoardShake('none'), 1480);
+
+    return () => {
+      clearTimeout(tParry);
+      clearTimeout(tParryEnd);
+      clearTimeout(tSmash);
+      clearTimeout(tSmashEnd);
+    };
+  }, [activeCombat]);
 
   const displayFiles = orientation === 'w' ? FILES : [...FILES].reverse();
   const displayRanks = orientation === 'w' ? RANKS : [...RANKS].reverse();
@@ -91,7 +111,19 @@ export const Chessboard2D: React.FC = () => {
   };
 
   return (
-    <div className="relative p-1.5 sm:p-2 rounded-2xl shadow-luxury bg-gradient-to-br from-[#2a1e14] via-[#1a140f] to-[#0d0a08] border border-amber-900/50">
+    <motion.div
+      animate={
+        boardShake === 'smash'
+          ? { x: [0, -8, 8, -5, 4, -2, 0], y: [0, 6, -6, 4, -2, 0], scale: [1.08, 1.04, 1.05] }
+          : boardShake === 'parry'
+          ? { x: [0, -3, 3, -2, 0], y: [0, 2, -2, 0], scale: 1.045 }
+          : activeCombat
+          ? { x: 0, y: 0, scale: 1.035 }
+          : { x: 0, y: 0, scale: 1 }
+      }
+      transition={{ duration: boardShake === 'smash' ? 0.34 : 0.28, ease: 'easeOut' }}
+      className="relative p-1.5 sm:p-2 rounded-2xl shadow-luxury bg-gradient-to-br from-[#2a1e14] via-[#1a140f] to-[#0d0a08] border border-amber-900/50"
+    >
       {/* Outer Metallic Bevel Frame */}
       <div className="relative rounded-xl overflow-hidden border-2 border-[#d4af37]/35 shadow-[inset_0_2px_4px_rgba(255,255,255,0.15),inset_0_-2px_4px_rgba(0,0,0,0.7)]">
         {/* Dynamic Responsive Board Dimensions bound to Viewport Height with Guaranteed Player Card Padding */}
@@ -231,6 +263,6 @@ export const Chessboard2D: React.FC = () => {
           )}
         </div>
       </div>
-    </div>
+    </motion.div>
   );
 };

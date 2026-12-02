@@ -8,6 +8,101 @@ class SoundEngine {
   private ctx: AudioContext | null = null;
   private isMuted: boolean = false;
   private volume: number = 0.7;
+  private audioCache: Map<string, HTMLAudioElement> = new Map();
+  private bufferCache: Map<string, AudioBuffer> = new Map();
+  private loadingUrls: Set<string> = new Set();
+
+  private preloadUrl(url: string) {
+    if (typeof window === 'undefined' || this.bufferCache.has(url) || this.loadingUrls.has(url)) {
+      return;
+    }
+    this.loadingUrls.add(url);
+
+    // Preload HTMLAudioElement fallback without cloneNode issues
+    if (!this.audioCache.has(url)) {
+      const el = new Audio(url);
+      el.preload = 'auto';
+      this.audioCache.set(url, el);
+    }
+
+    if (this.ctx) {
+      fetch(url)
+        .then((res) => (res.ok ? res.arrayBuffer() : Promise.reject(new Error('HTTP error'))))
+        .then((arr) => this.ctx!.decodeAudioData(arr))
+        .then((decoded) => {
+          this.bufferCache.set(url, decoded);
+        })
+        .catch(() => {
+          // Keep HTMLAudioElement fallback
+        });
+    }
+  }
+
+  private preloadCombatSamples() {
+    const urls = [
+      '/sounds/sword_attack.wav',
+      '/sounds/sword_parry_clash.wav',
+      '/sounds/real_sword_clash.wav',
+      '/sounds/soldier_slash.wav',
+      '/sounds/elephant_roar_crush.wav',
+      '/sounds/horse_trample.wav',
+      '/sounds/camel_scimitar.wav',
+      '/sounds/real_camel.mp3',
+      '/sounds/queen_cyclone.wav',
+      '/sounds/real_roar.mp3',
+      '/sounds/king_judgment.wav',
+      '/sounds/lightning.wav',
+      '/sounds/human_death.wav',
+    ];
+    urls.forEach((u) => this.preloadUrl(u));
+  }
+
+  private playSample(url: string, volumeScale: number = 0.9, maxDuration?: number) {
+    if (typeof window === 'undefined' || this.isMuted) return;
+    this.initContext();
+
+    const targetVol = Math.max(0, Math.min(1, this.volume * volumeScale));
+
+    // Prefer sample-accurate Web Audio AudioBuffer with clean fade-out
+    const decoded = this.bufferCache.get(url);
+    if (decoded && this.ctx) {
+      try {
+        const t = this.ctx.currentTime;
+        const src = this.ctx.createBufferSource();
+        src.buffer = decoded;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(targetVol, t);
+
+        const playDur = maxDuration ? Math.min(decoded.duration, maxDuration) : decoded.duration;
+        if (maxDuration && decoded.duration > maxDuration) {
+          gain.gain.setValueAtTime(targetVol, t + Math.max(0, playDur - 0.08));
+          gain.gain.linearRampToValueAtTime(0.0001, t + playDur);
+        }
+
+        src.connect(gain);
+        gain.connect(this.ctx.destination);
+        src.start(t);
+        if (maxDuration) {
+          src.stop(t + playDur + 0.02);
+        }
+        return;
+      } catch {
+        // Fall through to HTMLAudioElement
+      }
+    }
+
+    // Fallback: direct HTMLAudioElement playback (no cloneNode)
+    this.preloadUrl(url);
+    try {
+      const audio = this.audioCache.get(url) || new Audio(url);
+      this.audioCache.set(url, audio);
+      audio.currentTime = 0;
+      audio.volume = targetVol;
+      audio.play().catch(() => {});
+    } catch {
+      // Fallback to Web Audio synthesis
+    }
+  }
 
   private initContext() {
     if (!this.ctx && typeof window !== 'undefined') {
@@ -18,6 +113,9 @@ class SoundEngine {
     }
     if (this.ctx && this.ctx.state === 'suspended') {
       this.ctx.resume();
+    }
+    if (this.ctx) {
+      this.preloadCombatSamples();
     }
   }
 
@@ -134,20 +232,31 @@ class SoundEngine {
   }
 
   /**
+   * Real piece awakening / charge sound when a capture move begins (universal WAV/MP3, trimmed cleanly)
+   */
+  public playCombatCharge(attackerType: string = 'p') {
+    if (this.isMuted) return;
+
+    const chargeMap: Record<string, string> = {
+      n: '/sounds/horse_trample.wav',
+      r: '/sounds/elephant_roar_crush.wav',
+      b: '/sounds/real_camel.mp3',
+      p: '/sounds/sword_attack.wav',
+      q: '/sounds/real_roar.mp3',
+      k: '/sounds/lightning.wav',
+    };
+    const sample = chargeMap[attackerType] || '/sounds/sword_attack.wav';
+    this.playSample(sample, 0.65, 0.55);
+  }
+
+  /**
    * Crisp metal parry clash sound when combatants exchange blows across the two boxes
    */
   public playCombatParry() {
     if (this.isMuted) return;
 
-    if (typeof window !== 'undefined') {
-      try {
-        const audio = new Audio('/sounds/sword_parry_clash.wav');
-        audio.volume = Math.max(0, Math.min(1, this.volume * 0.92));
-        audio.play().catch(() => {});
-      } catch {
-        // Fallback to synthesis below
-      }
-    }
+    this.playSample('/sounds/sword_parry_clash.wav', 0.8, 0.45);
+    this.playSample('/sounds/real_sword_clash.wav', 0.7, 0.45);
 
     this.initContext();
     if (!this.ctx) return;
@@ -196,7 +305,7 @@ class SoundEngine {
   public playCombatFinisher(attackerType: string = 'p', victimType: string = 'p') {
     if (this.isMuted) return;
 
-    // 1. Play Studio-Mastered Acoustic Audio Sample
+    // 1. Play Studio-Mastered Acoustic Audio Sample + Defeated Victim Sound
     if (typeof window !== 'undefined') {
       const soundMap: Record<string, string> = {
         r: '/sounds/elephant_roar_crush.wav',
@@ -207,12 +316,9 @@ class SoundEngine {
         q: '/sounds/queen_cyclone.wav',
       };
       const soundUrl = soundMap[attackerType] || '/sounds/soldier_slash.wav';
-      try {
-        const audio = new Audio(soundUrl);
-        audio.volume = Math.max(0, Math.min(1, this.volume * 0.95));
-        audio.play().catch(() => {});
-      } catch {
-        // Fallback to synthesized audio below
+      this.playSample(soundUrl, 0.95);
+      if (victimType === 'p' || victimType === 'k' || victimType === 'q') {
+        this.playSample('/sounds/human_death.wav', 0.45);
       }
     }
 
@@ -378,6 +484,50 @@ class SoundEngine {
     subOsc.connect(subGain);
     subGain.connect(this.ctx.destination);
     subOsc.start(t + 0.04);
+    subOsc.stop(t + 0.26);
+
+    // 4. Wizard's Chess Stone Shatter & Marble Rubble Scatter
+    const shatterSize = Math.floor(this.ctx.sampleRate * 0.42);
+    const shatterBuffer = this.ctx.createBuffer(1, shatterSize, this.ctx.sampleRate);
+    const shatterData = shatterBuffer.getChannelData(0);
+    for (let i = 0; i < shatterSize; i++) {
+      // Crackle envelope: sharp initial crack + decaying rubble scatter
+      const env = i < shatterSize * 0.15 ? 1.0 : Math.pow(1 - i / shatterSize, 1.8);
+      shatterData[i] = (Math.random() * 2 - 1) * env;
+    }
+    const shatterNoise = this.ctx.createBufferSource();
+    shatterNoise.buffer = shatterBuffer;
+    const shatterFilter = this.ctx.createBiquadFilter();
+    shatterFilter.type = 'bandpass';
+    shatterFilter.frequency.setValueAtTime(1150, t + 0.02);
+    shatterFilter.frequency.exponentialRampToValueAtTime(420, t + 0.4);
+    shatterFilter.Q.setValueAtTime(1.4, t + 0.02);
+
+    const shatterGain = this.ctx.createGain();
+    shatterGain.gain.setValueAtTime(this.volume * 0.55, t + 0.02);
+    shatterGain.gain.exponentialRampToValueAtTime(0.001, t + 0.42);
+
+    shatterNoise.connect(shatterFilter);
+    shatterFilter.connect(shatterGain);
+    shatterGain.connect(this.ctx.destination);
+    shatterNoise.start(t + 0.02);
+    shatterNoise.stop(t + 0.44);
+
+    // Individual marble rubble bounce clicks
+    [0.08, 0.14, 0.21, 0.29].forEach((offset, idx) => {
+      if (!this.ctx) return;
+      const clickOsc = this.ctx.createOscillator();
+      const clickGain = this.ctx.createGain();
+      clickOsc.type = 'triangle';
+      clickOsc.frequency.setValueAtTime(680 - idx * 90, t + offset);
+      clickOsc.frequency.exponentialRampToValueAtTime(180, t + offset + 0.045);
+      clickGain.gain.setValueAtTime(this.volume * (0.24 - idx * 0.04), t + offset);
+      clickGain.gain.exponentialRampToValueAtTime(0.001, t + offset + 0.05);
+      clickOsc.connect(clickGain);
+      clickGain.connect(this.ctx.destination);
+      clickOsc.start(t + offset);
+      clickOsc.stop(t + offset + 0.055);
+    });
     subOsc.stop(t + 0.26);
   }
 

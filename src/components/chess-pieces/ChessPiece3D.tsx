@@ -432,88 +432,91 @@ export const ChessPiece3D: React.FC<ChessPiece3DProps> = ({
     if (isAttackingInCombat && combatProgress !== undefined && combatProgress !== null) {
       const from = combatFromPos || targetPos;
       const to = targetPos;
+      const dx = to[0] - from[0];
+      const dz = to[2] - from[2];
+      const facingYaw = Math.hypot(dx, dz) > 0.01 ? Math.atan2(dx, dz) : 0;
 
+      // Phase 1: Heavy Stone Statue March / Gallop toward target (0 -> 0.25)
       if (combatProgress < 0.25) {
         const chargeP = combatProgress / 0.25;
-        const curX = THREE.MathUtils.lerp(from[0], to[0], chargeP * 0.72);
-        const curZ = THREE.MathUtils.lerp(from[2], to[2], chargeP * 0.72);
-        const arcY = to[1] + Math.sin(chargeP * Math.PI) * 0.35;
-        groupRef.current.position.set(curX, arcY, curZ);
-        groupRef.current.rotation.x = 0.2;
+        const curX = THREE.MathUtils.lerp(from[0], to[0], chargeP * 0.68);
+        const curZ = THREE.MathUtils.lerp(from[2], to[2], chargeP * 0.68);
+        const stepBounce =
+          type === 'n'
+            ? Math.sin(chargeP * Math.PI) * 0.45
+            : Math.abs(Math.sin(chargeP * Math.PI * 3)) * 0.14;
+        const stepWaddle = type === 'n' ? 0 : Math.sin(chargeP * Math.PI * 3) * 0.08;
+
+        groupRef.current.position.set(curX, to[1] + stepBounce, curZ);
+        groupRef.current.rotation.set(0.18, facingYaw, stepWaddle);
         return;
       }
 
+      // Phase 2: Stone-on-Stone Weapon Parry Clash (0.25 -> 0.55)
       if (combatProgress >= 0.25 && combatProgress < 0.55) {
         const clashP = (combatProgress - 0.25) / 0.3;
-        const strikeOffset = Math.sin(clashP * Math.PI * 2) * 0.16;
-        const curX =
-          THREE.MathUtils.lerp(from[0], to[0], 0.72) + (to[0] - from[0]) * strikeOffset * 0.2;
-        const curZ =
-          THREE.MathUtils.lerp(from[2], to[2], 0.72) + (to[2] - from[2]) * strikeOffset * 0.2;
+        const clashDist = 0.68 + Math.sin(clashP * Math.PI * 2) * 0.08;
+        const curX = THREE.MathUtils.lerp(from[0], to[0], clashDist);
+        const curZ = THREE.MathUtils.lerp(from[2], to[2], clashDist);
         groupRef.current.position.set(curX, to[1], curZ);
 
         if (type === 'r') {
-          groupRef.current.rotation.x = -Math.sin(clashP * Math.PI) * 0.3;
-        } else if (type === 'p' || type === 'b') {
-          groupRef.current.rotation.x = Math.sin(clashP * Math.PI * 2) * 0.35;
-          groupRef.current.rotation.z = Math.sin(clashP * Math.PI) * 0.25;
+          groupRef.current.rotation.set(-Math.sin(clashP * Math.PI) * 0.28, facingYaw, 0);
         } else if (type === 'n') {
-          groupRef.current.rotation.x = -Math.sin(clashP * Math.PI) * 0.35;
+          groupRef.current.rotation.set(-Math.sin(clashP * Math.PI) * 0.38, facingYaw, 0);
         } else {
-          groupRef.current.rotation.x = Math.sin(clashP * Math.PI) * 0.25;
+          groupRef.current.rotation.set(
+            Math.sin(clashP * Math.PI * 2) * 0.3,
+            facingYaw,
+            Math.sin(clashP * Math.PI) * 0.16
+          );
         }
         return;
       }
 
+      // Phase 3: Lethal Wizard's Chess Smash & Hit-Stop (0.55 -> 0.85)
       if (combatProgress >= 0.55 && combatProgress < 0.85) {
         const finishP = (combatProgress - 0.55) / 0.3;
-        const curX = THREE.MathUtils.lerp(
-          THREE.MathUtils.lerp(from[0], to[0], 0.72),
-          to[0],
-          finishP
-        );
-        const curZ = THREE.MathUtils.lerp(
-          THREE.MathUtils.lerp(from[2], to[2], 0.72),
-          to[2],
-          finishP
-        );
-        groupRef.current.position.set(curX, to[1], curZ);
+        // Fast decisive lunge into the square in first 35%, then hold impact stance
+        const moveT = Math.min(1, finishP / 0.35);
+        const curX = THREE.MathUtils.lerp(THREE.MathUtils.lerp(from[0], to[0], 0.68), to[0], moveT);
+        const curZ = THREE.MathUtils.lerp(THREE.MathUtils.lerp(from[2], to[2], 0.68), to[2], moveT);
 
         if (type === 'r') {
-          if (finishP < 0.45) {
-            const rearP = Math.sin((finishP / 0.45) * (Math.PI / 2));
-            groupRef.current.rotation.x = -rearP * 0.55;
-            groupRef.current.position.y = to[1] + rearP * 0.45;
+          // Tower rears up and slams down hard
+          if (finishP < 0.35) {
+            const p = finishP / 0.35;
+            const arc = Math.sin(p * Math.PI);
+            groupRef.current.position.set(curX, to[1] + arc * 0.65, curZ);
+            groupRef.current.rotation.set(-arc * 0.45, facingYaw, 0);
           } else {
-            const stompP = (finishP - 0.45) / 0.55;
-            groupRef.current.rotation.x = THREE.MathUtils.lerp(-0.55, 0, stompP);
-            groupRef.current.position.y = THREE.MathUtils.lerp(to[1] + 0.45, to[1], stompP);
+            const settle = (finishP - 0.35) / 0.65;
+            groupRef.current.position.set(curX, to[1], curZ);
+            groupRef.current.rotation.set(THREE.MathUtils.lerp(0.18, 0, settle), facingYaw, 0);
           }
-        } else if (type === 'p') {
-          const leapP = Math.sin(finishP * Math.PI);
-          groupRef.current.rotation.x = leapP * 0.5;
-          groupRef.current.position.y = to[1] + leapP * 0.3;
         } else if (type === 'n') {
-          const rearP = Math.sin(finishP * Math.PI);
-          groupRef.current.rotation.x = -rearP * 0.6;
-          groupRef.current.position.y = to[1] + rearP * 0.35;
+          // Warhorse rears high and crushes with forehooves
+          const rear = finishP < 0.45 ? Math.sin((finishP / 0.45) * Math.PI) : 0;
+          groupRef.current.position.set(curX, to[1] + rear * 0.48, curZ);
+          groupRef.current.rotation.set(-rear * 0.65, facingYaw, 0);
         } else if (type === 'q') {
-          groupRef.current.rotation.y = finishP * Math.PI * 4;
-          groupRef.current.position.y = to[1] + Math.sin(finishP * Math.PI) * 0.25;
-        } else if (type === 'b') {
-          const lungeP = Math.sin(finishP * Math.PI);
-          groupRef.current.rotation.z = (color === 'w' ? -1 : 1) * lungeP * 0.5;
-          groupRef.current.rotation.x = lungeP * 0.4;
-          groupRef.current.position.y = to[1] + lungeP * 0.25;
+          // Queen sweeping spin cleave
+          const spin = finishP < 0.6 ? (finishP / 0.6) * Math.PI * 2 : Math.PI * 2;
+          groupRef.current.position.set(curX, to[1] + Math.sin(moveT * Math.PI) * 0.25, curZ);
+          groupRef.current.rotation.set(0.25 * (1 - finishP), facingYaw + spin, 0);
         } else {
-          const strikeP = Math.sin(finishP * Math.PI);
-          groupRef.current.rotation.x = strikeP * 0.45;
+          // Pawn / Bishop / King heavy downward weapon cleave
+          const strike = finishP < 0.4 ? Math.sin((finishP / 0.4) * Math.PI) : 0;
+          groupRef.current.position.set(curX, to[1] + strike * 0.28, curZ);
+          groupRef.current.rotation.set(strike * 0.55, facingYaw, 0);
         }
         return;
       }
 
+      // Phase 4: Triumphant Settle back to upright board orientation (0.85 -> 1.0)
+      const settleP = (combatProgress - 0.85) / 0.15;
       groupRef.current.position.set(to[0], to[1], to[2]);
-      groupRef.current.rotation.set(0, 0, 0);
+      groupRef.current.rotation.set(0, THREE.MathUtils.lerp(facingYaw, 0, settleP), 0);
       return;
     }
 

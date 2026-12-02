@@ -18,225 +18,179 @@ export const CombatFx3D: React.FC<CombatFx3DProps> = ({
   progress,
 }) => {
   const shockwaveRef = useRef<THREE.Mesh>(null);
-  const secondaryShockwaveRef = useRef<THREE.Mesh>(null);
-  const slashArcRef = useRef<THREE.Mesh>(null);
   const dustCloudRef = useRef<THREE.Points>(null);
+  const sparkBurstRef = useRef<THREE.Points>(null);
   const clashSparksRef = useRef<THREE.Points>(null);
-  const fromSigilRef = useRef<THREE.Group>(null);
-  const toSigilRef = useRef<THREE.Group>(null);
-  const lightningRef = useRef<THREE.Mesh>(null);
+  const cracksGroupRef = useRef<THREE.Group>(null);
 
   const [toX, toY, toZ] = position;
-  const [fromX, fromY, fromZ] = fromPosition || position;
+  const [fromX, , fromZ] = fromPosition || position;
 
-  // Melee clash contact midpoint (near Box 2)
-  const clashX = THREE.MathUtils.lerp(fromX, toX, 0.72);
-  const clashY = 0.45;
-  const clashZ = THREE.MathUtils.lerp(fromZ, toZ, 0.72);
+  // Melee clash contact midpoint (near target square)
+  const clashX = THREE.MathUtils.lerp(fromX, toX, 0.68);
+  const clashY = 0.5;
+  const clashZ = THREE.MathUtils.lerp(fromZ, toZ, 0.68);
 
-  // 1. Finisher Spark particles
-  const [finisherPositions, finisherVelocities] = useMemo(() => {
-    const count = attackerType === 'r' ? 90 : 60;
+  // 1. Stone Dust Plume particles (low, billowing outward on shatter)
+  const [dustPositions, dustVelocities] = useMemo(() => {
+    const count = 60;
     const pos = new Float32Array(count * 3);
     const vel = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 0.15;
-      pos[i * 3 + 1] = 0.1;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 0.15;
+      pos[i * 3] = (Math.random() - 0.5) * 0.3;
+      pos[i * 3 + 1] = 0.06 + Math.random() * 0.25;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 0.3;
 
       const angle = Math.random() * Math.PI * 2;
-      const speed = attackerType === 'r' ? 4.5 + Math.random() * 2.5 : 3.2 + Math.random() * 2;
+      const speed = 0.9 + Math.random() * 2.2;
       vel[i * 3] = Math.cos(angle) * speed;
-      vel[i * 3 + 1] = Math.random() * 4.0 + 1.8;
-      vel[i * 3 + 2] = Math.sin(angle) * speed;
-    }
-    return [pos, vel];
-  }, [attackerType]);
-
-  // 2. Melee Parry Clash Spark particles (at midpoint)
-  const [clashPositions, clashVelocities] = useMemo(() => {
-    const count = 45;
-    const pos = new Float32Array(count * 3);
-    const vel = new Float32Array(count * 3);
-    for (let i = 0; i < count; i++) {
-      pos[i * 3] = (Math.random() - 0.5) * 0.08;
-      pos[i * 3 + 1] = 0;
-      pos[i * 3 + 2] = (Math.random() - 0.5) * 0.08;
-
-      const angle = Math.random() * Math.PI * 2;
-      const speed = 2.5 + Math.random() * 2.2;
-      vel[i * 3] = Math.cos(angle) * speed;
-      vel[i * 3 + 1] = (Math.random() - 0.2) * 3.0;
+      vel[i * 3 + 1] = 0.35 + Math.random() * 1.1;
       vel[i * 3 + 2] = Math.sin(angle) * speed;
     }
     return [pos, vel];
   }, []);
 
-  // 3. Trajectory ribbon between Box 1 and Box 2
-  const [beamLength, beamAngle, beamMidX, beamMidZ] = useMemo(() => {
-    const dx = toX - fromX;
-    const dz = toZ - fromZ;
-    const len = Math.hypot(dx, dz);
-    const angle = Math.atan2(dx, dz);
-    const midX = (fromX + toX) / 2;
-    const midZ = (fromZ + toZ) / 2;
-    return [len, angle, midX, midZ];
-  }, [fromX, fromZ, toX, toZ]);
+  // 2. Sharp Flint/Steel Shatter Sparks
+  const [sparkPositions, sparkVelocities] = useMemo(() => {
+    const count = attackerType === 'r' || attackerType === 'q' ? 75 : 55;
+    const pos = new Float32Array(count * 3);
+    const vel = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 0.14;
+      pos[i * 3 + 1] = 0.25;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 0.14;
+
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2.8 + Math.random() * 3.0;
+      vel[i * 3] = Math.cos(angle) * speed;
+      vel[i * 3 + 1] = 1.8 + Math.random() * 3.5;
+      vel[i * 3 + 2] = Math.sin(angle) * speed;
+    }
+    return [pos, vel];
+  }, [attackerType]);
+
+  // 3. Melee Parry Clash Spark particles (at midpoint)
+  const [clashPositions, clashVelocities] = useMemo(() => {
+    const count = 40;
+    const pos = new Float32Array(count * 3);
+    const vel = new Float32Array(count * 3);
+    for (let i = 0; i < count; i++) {
+      pos[i * 3] = (Math.random() - 0.5) * 0.06;
+      pos[i * 3 + 1] = 0;
+      pos[i * 3 + 2] = (Math.random() - 0.5) * 0.06;
+
+      const angle = Math.random() * Math.PI * 2;
+      const speed = 2.0 + Math.random() * 2.2;
+      vel[i * 3] = Math.cos(angle) * speed;
+      vel[i * 3 + 1] = (Math.random() - 0.2) * 2.8;
+      vel[i * 3 + 2] = Math.sin(angle) * speed;
+    }
+    return [pos, vel];
+  }, []);
+
+  // 4. Radial stone crack angles for impact decal
+  const crackRays = useMemo(
+    () =>
+      Array.from({ length: 8 }, (_, i) => ({
+        angle: (i / 8) * Math.PI * 2 + (i % 2 === 0 ? 0.12 : -0.15),
+        length: 0.42 + (i % 3) * 0.16,
+        width: 0.022 + (i % 2) * 0.012,
+      })),
+    []
+  );
 
   useFrame((_, delta) => {
-    // Spin War Sigils on both tiles
-    if (fromSigilRef.current) {
-      fromSigilRef.current.rotation.y += delta * 2.4;
-    }
-    if (toSigilRef.current) {
-      toSigilRef.current.rotation.y -= delta * 1.8;
-    }
-
-    // 1. Melee Parry Clash Sparks (at p = 0.25 to 0.55)
+    // 1. Melee Parry Clash Sparks (0.25 -> 0.55)
     if (clashSparksRef.current && progress >= 0.25 && progress <= 0.55) {
       const geo = clashSparksRef.current.geometry;
       const posAttr = geo.attributes.position as THREE.BufferAttribute;
       const pArr = posAttr.array as Float32Array;
       const clashP = (progress - 0.25) / 0.3;
 
-      for (let i = 0; i < 45; i++) {
+      for (let i = 0; i < 40; i++) {
         pArr[i * 3] += clashVelocities[i * 3] * delta;
-        pArr[i * 3 + 1] += clashVelocities[i * 3 + 1] * delta - 4.5 * delta * clashP;
+        pArr[i * 3 + 1] += clashVelocities[i * 3 + 1] * delta - 5.5 * delta * clashP;
         pArr[i * 3 + 2] += clashVelocities[i * 3 + 2] * delta;
       }
       posAttr.needsUpdate = true;
     }
 
-    // 2. Expanding Ground Shockwave Ring on Finisher Impact (at p = 0.55 to 0.85)
+    // 2. Ground Dust Shockwave Ring (0.55 -> 0.9)
     if (shockwaveRef.current && progress > 0.55) {
-      const p = (progress - 0.55) / 0.3;
-      const scale = 0.4 + p * (attackerType === 'r' ? 3.6 : 2.2);
+      const p = Math.min(1, (progress - 0.55) / 0.35);
+      const scale = 0.35 + p * (attackerType === 'r' ? 3.2 : 2.2);
       shockwaveRef.current.scale.set(scale, scale, 1);
       const mat = shockwaveRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = Math.max(0, (1 - p) * 0.9);
+      mat.opacity = Math.max(0, (1 - p) * 0.55);
     }
 
-    if (secondaryShockwaveRef.current && progress > 0.6) {
-      const p = (progress - 0.6) / 0.25;
-      const scale = 0.2 + p * (attackerType === 'r' ? 2.8 : 1.6);
-      secondaryShockwaveRef.current.scale.set(scale, scale, 1);
-      const mat = secondaryShockwaveRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = Math.max(0, (1 - p) * 0.7);
-    }
-
-    // 3. Soldier Luminous Blade Slash Arc Ribbon
-    if (slashArcRef.current && progress >= 0.55 && progress <= 0.82) {
-      const slashP = (progress - 0.55) / 0.27;
-      slashArcRef.current.rotation.z = -Math.PI / 4 + slashP * Math.PI * 0.9;
-      slashArcRef.current.rotation.y = slashP * 0.4;
-      const mat = slashArcRef.current.material as THREE.MeshBasicMaterial;
-      mat.opacity = Math.sin(slashP * Math.PI) * 0.95;
-    }
-
-    // 4. Ground Dust & Finisher Sparks
+    // 3. Billowing Stone Dust Cloud (0.55 -> 1.0)
     if (dustCloudRef.current && progress > 0.55) {
       const geo = dustCloudRef.current.geometry;
       const posAttr = geo.attributes.position as THREE.BufferAttribute;
       const pArr = posAttr.array as Float32Array;
-      const count = attackerType === 'r' ? 90 : 60;
-      const finishP = (progress - 0.55) / 0.3;
+      const damp = Math.max(0.25, 1 - (progress - 0.55) * 1.6);
 
-      for (let i = 0; i < count; i++) {
-        pArr[i * 3] += finisherVelocities[i * 3] * delta;
-        pArr[i * 3 + 1] += finisherVelocities[i * 3 + 1] * delta - 8.5 * delta * finishP;
-        pArr[i * 3 + 2] += finisherVelocities[i * 3 + 2] * delta;
+      for (let i = 0; i < 60; i++) {
+        pArr[i * 3] += dustVelocities[i * 3] * delta * damp;
+        pArr[i * 3 + 1] = Math.max(
+          0.03,
+          pArr[i * 3 + 1] + dustVelocities[i * 3 + 1] * delta * damp - 0.6 * delta
+        );
+        pArr[i * 3 + 2] += dustVelocities[i * 3 + 2] * delta * damp;
       }
       posAttr.needsUpdate = true;
     }
 
-    // 5. Celestial Lightning Pulse
-    if (lightningRef.current && progress >= 0.55 && progress <= 0.82) {
-      const lP = (progress - 0.55) / 0.27;
-      lightningRef.current.rotation.y += delta * 12;
-      const scaleXZ = Math.sin(lP * Math.PI) * 1.3;
-      lightningRef.current.scale.set(scaleXZ, 1, scaleXZ);
+    // 4. Flint/Stone Sparks on Shatter (0.55 -> 0.9)
+    if (sparkBurstRef.current && progress > 0.55) {
+      const geo = sparkBurstRef.current.geometry;
+      const posAttr = geo.attributes.position as THREE.BufferAttribute;
+      const pArr = posAttr.array as Float32Array;
+      const count = sparkVelocities.length / 3;
+
+      for (let i = 0; i < count; i++) {
+        pArr[i * 3] += sparkVelocities[i * 3] * delta;
+        pArr[i * 3 + 1] = Math.max(0.02, pArr[i * 3 + 1] + sparkVelocities[i * 3 + 1] * delta - 9.5 * delta);
+        pArr[i * 3 + 2] += sparkVelocities[i * 3 + 2] * delta;
+      }
+      posAttr.needsUpdate = true;
+    }
+
+    // 5. Fade Stone Impact Cracks smoothly near end
+    if (cracksGroupRef.current && progress > 0.55) {
+      const fade = progress > 0.8 ? Math.max(0, 1 - (progress - 0.8) / 0.2) : 1;
+      cracksGroupRef.current.children.forEach((child) => {
+        const mesh = child as THREE.Mesh;
+        const mat = mesh.material as THREE.MeshBasicMaterial;
+        mat.opacity = 0.72 * fade;
+      });
     }
   });
 
+  const dustOpacity =
+    progress > 0.55 ? Math.max(0, 0.75 * (1 - (progress - 0.55) / 0.45)) : 0;
+  const sparkOpacity =
+    progress > 0.55 ? Math.max(0, 1 - (progress - 0.55) / 0.3) : 0;
+
   return (
     <>
-      {/* -------------------------------------------------------- */}
-      {/* 1. Box 1 War Sigil (Attacker Tile at fromPosition) */}
-      {/* -------------------------------------------------------- */}
-      {progress < 0.85 && (
-        <group position={[fromX, 0.12, fromZ]} ref={fromSigilRef}>
+      {/* 1. Subtle Enchanted Warm Amber Awakening Ring on Attacker Origin */}
+      {progress < 0.45 && fromPosition && (
+        <group position={[fromX, 0.115, fromPosition[2]]}>
           <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.22, 0.42, 32]} />
+            <ringGeometry args={[0.28, 0.36, 32]} />
             <meshBasicMaterial
-              color="#f59e0b"
+              color="#d97706"
               transparent
-              opacity={0.8}
+              opacity={0.45 * (1 - progress / 0.45)}
               side={THREE.DoubleSide}
             />
           </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.32, 0.35, 16]} />
-            <meshBasicMaterial
-              color="#fbbf24"
-              transparent
-              opacity={0.9}
-              wireframe
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <pointLight color="#f59e0b" intensity={3.5} distance={2.5} />
         </group>
       )}
 
-      {/* -------------------------------------------------------- */}
-      {/* 2. Box 2 Defense Ward Sigil (Defender Tile at position) */}
-      {/* -------------------------------------------------------- */}
-      {progress < 0.85 && (
-        <group position={[toX, 0.12, toZ]} ref={toSigilRef}>
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.24, 0.46, 32]} />
-            <meshBasicMaterial
-              color="#38bdf8"
-              transparent
-              opacity={0.85}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.36, 0.4, 20]} />
-            <meshBasicMaterial
-              color="#67e8f9"
-              transparent
-              opacity={0.95}
-              wireframe
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-          <pointLight color="#38bdf8" intensity={3.5} distance={2.5} />
-        </group>
-      )}
-
-      {/* -------------------------------------------------------- */}
-      {/* 3. Glowing Combat Charge Ribbon between Box 1 and Box 2 */}
-      {/* -------------------------------------------------------- */}
-      {progress < 0.85 && fromPosition && (
-        <mesh
-          position={[beamMidX, 0.1, beamMidZ]}
-          rotation={[-Math.PI / 2, 0, -beamAngle + Math.PI / 2]}
-        >
-          <planeGeometry args={[beamLength, 0.08]} />
-          <meshBasicMaterial
-            color="#f59e0b"
-            transparent
-            opacity={0.85}
-            side={THREE.DoubleSide}
-          />
-        </mesh>
-      )}
-
-      {/* -------------------------------------------------------- */}
-      {/* 4. Melee Weapon Clash Sparks at Contact Midpoint */}
-      {/* -------------------------------------------------------- */}
+      {/* 2. Melee Weapon Parry Clash Sparks (0.25 -> 0.55) */}
       {progress >= 0.25 && progress <= 0.55 && (
         <group position={[clashX, clashY, clashZ]}>
           <points ref={clashSparksRef}>
@@ -244,104 +198,91 @@ export const CombatFx3D: React.FC<CombatFx3DProps> = ({
               <bufferAttribute attach="attributes-position" args={[clashPositions, 3]} />
             </bufferGeometry>
             <pointsMaterial
-              size={0.08}
-              color="#fef08a"
+              size={0.075}
+              color="#fde68a"
               transparent
-              opacity={1}
+              opacity={0.95}
               blending={THREE.AdditiveBlending}
             />
           </points>
-
-          {/* Contact Flash Flare Light */}
-          <pointLight
-            position={[0, 0, 0]}
-            intensity={9}
-            distance={3.2}
-            color="#38bdf8"
-          />
-
-          {/* Midpoint Contact Flash Ring */}
-          <mesh rotation={[-Math.PI / 2, 0, 0]}>
-            <ringGeometry args={[0.08, 0.24, 24]} />
-            <meshBasicMaterial color="#ffffff" transparent opacity={0.85} side={THREE.DoubleSide} />
-          </mesh>
+          <pointLight position={[0, 0.1, 0]} intensity={5} distance={2.8} color="#f59e0b" />
         </group>
       )}
 
-      {/* -------------------------------------------------------- */}
-      {/* 5. Lethal Finisher Shockwaves & Destructive FX (Box 2) */}
-      {/* -------------------------------------------------------- */}
+      {/* 3. Lethal Stone Shatter Impact FX on Target Square (0.55 -> 1.0) */}
       <group position={[toX, toY, toZ]}>
-        {/* Primary Expanding Fiery Ground Shockwave Ring */}
+        {/* Jagged Stone Cracks Decal on Board Tile */}
+        {progress >= 0.55 && (
+          <group ref={cracksGroupRef} position={[0, 0.045, 0]}>
+            {crackRays.map((ray, idx) => (
+              <mesh
+                key={idx}
+                rotation={[-Math.PI / 2, 0, ray.angle]}
+                position={[
+                  Math.cos(ray.angle) * (ray.length * 0.42),
+                  0,
+                  Math.sin(ray.angle) * (ray.length * 0.42),
+                ]}
+              >
+                <planeGeometry args={[ray.length, ray.width]} />
+                <meshBasicMaterial color="#090a0f" transparent opacity={0.72} side={THREE.DoubleSide} />
+              </mesh>
+            ))}
+          </group>
+        )}
+
+        {/* Dust Shockwave Ring */}
         {progress > 0.55 && (
-          <mesh ref={shockwaveRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.06, 0]}>
-            <ringGeometry args={[0.2, 0.38, 36]} />
+          <mesh ref={shockwaveRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.055, 0]}>
+            <ringGeometry args={[0.18, 0.34, 36]} />
             <meshBasicMaterial
-              color={attackerType === 'r' ? '#ea580c' : attackerType === 'k' ? '#fbbf24' : '#f59e0b'}
+              color="#d6d3d1"
               transparent
-              opacity={0.9}
+              opacity={0.55}
               side={THREE.DoubleSide}
             />
           </mesh>
         )}
 
-        {/* Secondary Concentric Shockwave Ring */}
-        {progress > 0.6 && (
-          <mesh ref={secondaryShockwaveRef} rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.08, 0]}>
-            <ringGeometry args={[0.15, 0.28, 32]} />
-            <meshBasicMaterial
-              color="#ffffff"
-              transparent
-              opacity={0.7}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        )}
-
-        {/* Soldier & Camel Luminous Blade Slash Arc Ribbon */}
-        {(attackerType === 'p' || attackerType === 'b') && progress >= 0.55 && progress <= 0.82 && (
-          <mesh ref={slashArcRef} position={[0, 0.45, 0]} rotation={[0, Math.PI / 4, 0]}>
-            <ringGeometry args={[0.45, 0.58, 32, 1, 0, Math.PI * 0.85]} />
-            <meshBasicMaterial
-              color={attackerType === 'b' ? '#f59e0b' : '#38bdf8'}
-              transparent
-              opacity={0.95}
-              side={THREE.DoubleSide}
-            />
-          </mesh>
-        )}
-
-        {/* Imperial King Celestial Judgment Lightning Column */}
-        {attackerType === 'k' && progress >= 0.55 && progress <= 0.82 && (
-          <mesh ref={lightningRef} position={[0, 2.2, 0]}>
-            <cylinderGeometry args={[0.12, 0.42, 4.8, 16]} />
-            <meshBasicMaterial color="#fef08a" transparent opacity={0.88} side={THREE.DoubleSide} />
-          </mesh>
-        )}
-
-        {/* Dust Shockwave & Spark Particles */}
+        {/* Billowing Stone Dust Plume */}
         {progress > 0.55 && (
           <points ref={dustCloudRef}>
             <bufferGeometry>
-              <bufferAttribute attach="attributes-position" args={[finisherPositions, 3]} />
+              <bufferAttribute attach="attributes-position" args={[dustPositions, 3]} />
             </bufferGeometry>
             <pointsMaterial
-              size={attackerType === 'r' ? 0.12 : 0.08}
-              color={attackerType === 'r' ? '#ea580c' : attackerType === 'k' ? '#fef08a' : '#fbbf24'}
+              size={0.22}
+              color="#d6d3d1"
               transparent
-              opacity={Math.max(0, 1 - (progress - 0.55) * 3)}
+              opacity={dustOpacity}
+              depthWrite={false}
+            />
+          </points>
+        )}
+
+        {/* Hot Flint/Steel Shatter Sparks */}
+        {progress > 0.55 && sparkOpacity > 0.02 && (
+          <points ref={sparkBurstRef}>
+            <bufferGeometry>
+              <bufferAttribute attach="attributes-position" args={[sparkPositions, 3]} />
+            </bufferGeometry>
+            <pointsMaterial
+              size={0.08}
+              color="#fbbf24"
+              transparent
+              opacity={sparkOpacity}
               blending={THREE.AdditiveBlending}
             />
           </points>
         )}
 
-        {/* Dynamic Lethal Finisher Impact Point Light */}
-        {progress >= 0.55 && progress <= 0.78 && (
+        {/* Brief Warm Torchlight Impact Flash */}
+        {progress >= 0.55 && progress <= 0.72 && (
           <pointLight
-            position={[0, 0.9, 0]}
-            intensity={attackerType === 'r' || attackerType === 'k' ? 18 : 12}
-            distance={attackerType === 'r' || attackerType === 'k' ? 5.5 : 4.0}
-            color={attackerType === 'r' ? '#ea580c' : attackerType === 'k' ? '#fef08a' : '#f59e0b'}
+            position={[0, 0.7, 0]}
+            intensity={8}
+            distance={4.0}
+            color="#f59e0b"
           />
         )}
       </group>
