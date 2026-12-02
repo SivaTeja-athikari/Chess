@@ -1,5 +1,4 @@
 import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import { Square, PieceType, Color } from '../../types/chess';
 import { useChessStore } from '../../stores/useChessStore';
 import { BOARD_THEMES } from '../../constants/themes';
@@ -111,18 +110,16 @@ export const Chessboard2D: React.FC = () => {
   };
 
   return (
-    <motion.div
-      animate={
+    <div
+      className={`relative p-1.5 sm:p-2 rounded-2xl shadow-luxury bg-gradient-to-br from-[#2a1e14] via-[#1a140f] to-[#0d0a08] border border-amber-900/50 transition-transform duration-200 ease-out will-change-transform ${
         boardShake === 'smash'
-          ? { x: [0, -8, 8, -5, 4, -2, 0], y: [0, 6, -6, 4, -2, 0], scale: [1.08, 1.04, 1.05] }
+          ? 'animate-board-smash sm:scale-[1.03]'
           : boardShake === 'parry'
-          ? { x: [0, -3, 3, -2, 0], y: [0, 2, -2, 0], scale: 1.045 }
+          ? 'animate-board-parry sm:scale-[1.02]'
           : activeCombat
-          ? { x: 0, y: 0, scale: 1.035 }
-          : { x: 0, y: 0, scale: 1 }
-      }
-      transition={{ duration: boardShake === 'smash' ? 0.34 : 0.28, ease: 'easeOut' }}
-      className="relative p-1.5 sm:p-2 rounded-2xl shadow-luxury bg-gradient-to-br from-[#2a1e14] via-[#1a140f] to-[#0d0a08] border border-amber-900/50"
+          ? 'sm:scale-[1.015]'
+          : ''
+      }`}
     >
       {/* Outer Metallic Bevel Frame */}
       <div className="relative rounded-xl overflow-hidden border-2 border-[#d4af37]/35 shadow-[inset_0_2px_4px_rgba(255,255,255,0.15),inset_0_-2px_4px_rgba(0,0,0,0.7)]">
@@ -150,23 +147,21 @@ export const Chessboard2D: React.FC = () => {
                     style={{
                       backgroundColor: isLight ? theme.lightSquare : theme.darkSquare,
                     }}
-                    className="relative aspect-square flex items-center justify-center cursor-pointer select-none overflow-hidden transition-colors duration-150"
+                    className="relative aspect-square flex items-center justify-center cursor-pointer select-none overflow-hidden touch-manipulation"
                   >
                     {/* Last Move Overlay */}
                     {isLastMoveSquare && (
                       <div
-                        className="absolute inset-0 pointer-events-none transition-opacity duration-300"
+                        className="absolute inset-0 pointer-events-none"
                         style={{ backgroundColor: theme.highlightLastMove }}
                       />
                     )}
 
                     {/* Selected Square Overlay */}
                     {isSelected && (
-                      <motion.div
-                        layoutId="selected-highlight"
+                      <div
                         className="absolute inset-0 pointer-events-none border-2 border-amber-400"
                         style={{ backgroundColor: theme.highlightSelected }}
-                        transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                       />
                     )}
 
@@ -201,46 +196,30 @@ export const Chessboard2D: React.FC = () => {
                     {isLegalTarget && (
                       <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-20">
                         {piece ? (
-                          /* Capture target: Ring with corner pulse */
-                          <motion.div
-                            initial={{ scale: 0.6, opacity: 0 }}
-                            animate={{ scale: 1, opacity: 1 }}
-                            className="w-[84%] h-[84%] rounded-full border-4 border-amber-400/80 shadow-[0_0_12px_rgba(212,175,55,0.7)]"
-                          />
+                          <div className="w-[84%] h-[84%] rounded-full border-[3px] sm:border-4 border-amber-400/80" />
                         ) : (
-                          /* Empty square: Subtle luminous dot */
-                          <motion.div
-                            initial={{ scale: 0 }}
-                            animate={{ scale: 1 }}
-                            className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-amber-400/80 shadow-[0_0_8px_rgba(212,175,55,0.9)]"
-                          />
+                          <div className="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full bg-amber-400/80" />
                         )}
                       </div>
                     )}
 
                     {/* Chess Piece (Suppressed on both fromSquare and toSquare while Two-Box Living Battle Morph is active) */}
-                    <AnimatePresence mode="popLayout">
-                      {piece &&
-                        (!activeCombat ||
-                          (activeCombat.square !== square && activeCombat.fromSquare !== square)) && (
-                          <motion.div
-                            key={`${piece.color}-${piece.type}-${square}`}
-                            draggable={piece.color === turn && (gameMode !== 'pvp-online' || piece.color === multiplayerRoom?.playerColor)}
-                            onDragStart={() => handleDragStart(square)}
-                            className="relative z-10 w-full h-full flex items-center justify-center cursor-grab active:cursor-grabbing"
-                            initial={{ opacity: 0.8, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            exit={{ opacity: 0, scale: 0.5 }}
-                            transition={{ type: 'spring', stiffness: 500, damping: 32 }}
-                          >
-                            <ChessPiece2D
-                              type={piece.type as PieceType}
-                              color={piece.color as Color}
-                              isSelected={isSelected}
-                            />
-                          </motion.div>
-                        )}
-                    </AnimatePresence>
+                    {piece &&
+                      (!activeCombat ||
+                        (activeCombat.square !== square && activeCombat.fromSquare !== square)) && (
+                        <div
+                          key={`${piece.color}-${piece.type}-${square}`}
+                          draggable={piece.color === turn && (gameMode !== 'pvp-online' || piece.color === multiplayerRoom?.playerColor)}
+                          onDragStart={() => handleDragStart(square)}
+                          className="relative z-10 w-full h-full flex items-center justify-center cursor-grab active:cursor-grabbing"
+                        >
+                          <ChessPiece2D
+                            type={piece.type as PieceType}
+                            color={piece.color as Color}
+                            isSelected={isSelected}
+                          />
+                        </div>
+                      )}
                   </div>
                 );
               })
@@ -263,6 +242,6 @@ export const Chessboard2D: React.FC = () => {
           )}
         </div>
       </div>
-    </motion.div>
+    </div>
   );
 };

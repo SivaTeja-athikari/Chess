@@ -65,7 +65,7 @@ const StoneLegionnaire: React.FC<{ color: Color; actionState: StatueActionState 
   const id = `pawn-${color}`;
 
   return (
-    <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-[0_6px_12px_rgba(0,0,0,0.85)] overflow-visible">
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible">
       <StatueDefs idPrefix={id} color={color} />
 
       {/* Carved Pedestal Boots */}
@@ -144,7 +144,7 @@ const StoneSiegeColossus: React.FC<{ color: Color; actionState: StatueActionStat
   return (
     <motion.svg
       viewBox="0 0 100 100"
-      className="w-full h-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.9)] overflow-visible"
+      className="w-full h-full overflow-visible"
       animate={
         actionState === 'finisher'
           ? { y: [0, -24, 6, 0], scale: [1, 1.25, 1.15, 1] }
@@ -200,7 +200,7 @@ const StoneWarSteed: React.FC<{ color: Color; actionState: StatueActionState }> 
   return (
     <motion.svg
       viewBox="0 0 100 100"
-      className="w-full h-full drop-shadow-[0_7px_14px_rgba(0,0,0,0.88)] overflow-visible"
+      className="w-full h-full overflow-visible"
       animate={
         actionState === 'charging'
           ? { y: [0, -10, 0, -8, 0], rotate: [-4, 4, -4] }
@@ -242,7 +242,7 @@ const StoneTemplar: React.FC<{ color: Color; actionState: StatueActionState }> =
   const id = `bishop-${color}`;
 
   return (
-    <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-[0_6px_14px_rgba(0,0,0,0.85)] overflow-visible">
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible">
       <StatueDefs idPrefix={id} color={color} />
 
       {/* Carved Stone Robes */}
@@ -284,7 +284,7 @@ const StoneValkyrieQueen: React.FC<{ color: Color; actionState: StatueActionStat
   return (
     <motion.svg
       viewBox="0 0 100 100"
-      className="w-full h-full drop-shadow-[0_8px_16px_rgba(0,0,0,0.9)] overflow-visible"
+      className="w-full h-full overflow-visible"
       animate={
         actionState === 'finisher'
           ? { rotate: [0, 360], scale: [1, 1.32, 1.1] }
@@ -333,7 +333,7 @@ const StoneMonarchKing: React.FC<{ color: Color; actionState: StatueActionState 
   const id = `king-${color}`;
 
   return (
-    <svg viewBox="0 0 100 100" className="w-full h-full drop-shadow-[0_8px_18px_rgba(0,0,0,0.92)] overflow-visible">
+    <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible">
       <StatueDefs idPrefix={id} color={color} />
 
       {/* Royal Stone Mantle */}

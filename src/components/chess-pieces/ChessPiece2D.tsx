@@ -1,5 +1,4 @@
 import React from 'react';
-import { motion } from 'framer-motion';
 import { Color, PieceType } from '../../types/chess';
 
 interface ChessPiece2DProps {
@@ -10,7 +9,7 @@ interface ChessPiece2DProps {
   className?: string;
 }
 
-export const ChessPiece2D: React.FC<ChessPiece2DProps> = ({
+const ChessPiece2DComponent: React.FC<ChessPiece2DProps> = ({
   type,
   color,
   isSelected = false,
@@ -19,222 +18,84 @@ export const ChessPiece2D: React.FC<ChessPiece2DProps> = ({
   const isWhite = color === 'w';
   const uid = React.useId().replace(/:/g, '');
 
-  // Master Palette with Instance-Scoped Unique Gradient IDs
-  const bodyGradId = `${uid}-${isWhite ? 'white' : 'black'}-body`;
-  const trimGradId = `${uid}-${isWhite ? 'gold' : 'silver'}-trim`;
+  const bodyGradId = `${uid}-b`;
+  const sphereGradId = `${uid}-s`;
+  const trimGradId = `${uid}-t`;
 
-  const strokeMain = isWhite ? '#78350f' : '#0a0f1d';
-  const strokeInner = isWhite ? 'rgba(212, 175, 55, 0.7)' : 'rgba(226, 232, 240, 0.6)';
-  const highlightGlint = isWhite ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.55)';
-  const accentGold = '#d4af37';
-  const accentPlatinum = '#e2e8f0';
-  const gemColor = isWhite ? accentGold : accentPlatinum;
+  // Championship Staunton Luxury Palette
+  const strokeMain = isWhite ? '#2a2118' : '#06080c';
+  const innerRim = isWhite ? 'rgba(255, 255, 255, 0.72)' : 'rgba(226, 232, 240, 0.22)';
+  const detailLine = isWhite ? '#8b6f47' : 'rgba(148, 163, 184, 0.55)';
+  const feltColor = isWhite ? '#14532d' : '#7f1d1d';
+  const accentFill = isWhite ? `url(#${trimGradId})` : `url(#${trimGradId})`;
 
   const renderPieceSvg = () => {
     switch (type) {
       /* ============================================================
-       *  PAWN (The Noble Foot Soldier)
+       *  PAWN (Championship Staunton Pawn)
        * ============================================================ */
       case 'p':
         return (
-          <g id="pawn-master">
-            {/* Plinth Base */}
+          <g>
+            {/* Soft Contact Shadow */}
+            <ellipse cx="50" cy="90" rx="25" ry="4.2" fill="rgba(0,0,0,0.34)" />
+            {/* Felt Base Rim */}
+            <ellipse cx="50" cy="88.2" rx="22" ry="2.6" fill={feltColor} stroke={strokeMain} strokeWidth="1.2" />
+            {/* Stepped Plinth Base */}
             <path
-              d="M26 88 C26 83 32 82 50 82 C68 82 74 83 74 88 C74 91 66 92 50 92 C34 92 26 91 26 88 Z"
+              d="M27.5 86 C27.5 81.5 34.5 79.5 50 79.5 C65.5 79.5 72.5 81.5 72.5 86 C72.5 88.2 64 89 50 89 C36 89 27.5 88.2 27.5 86 Z"
               fill={`url(#${bodyGradId})`}
               stroke={strokeMain}
-              strokeWidth="2.4"
+              strokeWidth="2.1"
+              strokeLinejoin="round"
             />
-            {/* Lower Base Ring */}
+            {/* Metallic Base Collar */}
             <path
-              d="M31 82 C31 77 36 76 50 76 C64 76 69 77 69 82 Z"
-              fill={`url(#${trimGradId})`}
+              d="M32 79.5 C32 76 37 74.5 50 74.5 C63 74.5 68 76 68 79.5 Z"
+              fill={accentFill}
               stroke={strokeMain}
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            />
+            {/* Flared Staunton Stem */}
+            <path
+              d="M36.5 74.5 C38.5 63.5 43 55 43.5 45 L56.5 45 C57 55 61.5 63.5 63.5 74.5 Z"
+              fill={`url(#${bodyGradId})`}
+              stroke={strokeMain}
+              strokeWidth="2.1"
+              strokeLinejoin="round"
+            />
+            {/* Inner Specular Rim on Stem */}
+            <path
+              d="M40 72 C41.5 63 45 55 45.5 47"
+              stroke={innerRim}
               strokeWidth="1.8"
-            />
-            {/* Fluted Body Stem */}
-            <path
-              d="M36 76 C37 62 43 53 43 42 L57 42 C57 53 63 62 64 76 Z"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2.4"
-            />
-            {/* Stem Light Contour Reflection */}
-            <path
-              d="M45 72 C44 60 47 52 47 44"
-              stroke={highlightGlint}
-              strokeWidth="2"
               strokeLinecap="round"
               fill="none"
             />
-            {/* Neck Astragal Ring Collar */}
-            <path
-              d="M36 42 C36 38 41 37 50 37 C59 37 64 38 64 42 C64 44 59 45 50 45 C41 45 36 44 36 42 Z"
-              fill={`url(#${trimGradId})`}
-              stroke={strokeMain}
-              strokeWidth="1.8"
-            />
-            {/* Polished Spherical Head */}
-            <circle
-              cx="50"
-              cy="25"
-              r="14.5"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2.4"
-            />
-            {/* Spherical Specular Glint */}
+            {/* Neck Astragal Collar */}
             <ellipse
-              cx="45.5"
-              cy="20.5"
-              rx="5.5"
-              ry="3.5"
-              transform="rotate(-25 45.5 20.5)"
-              fill={highlightGlint}
-            />
-          </g>
-        );
-
-      /* ============================================================
-       *  KNIGHT (The Royal Warhorse)
-       * ============================================================ */
-      case 'n':
-        return (
-          <g id="knight-master">
-            {/* Plinth Base */}
-            <path
-              d="M24 88 C24 83 31 82 50 82 C69 82 76 83 76 88 C76 91 68 92 50 92 C32 92 24 91 24 88 Z"
-              fill={`url(#${bodyGradId})`}
+              cx="50"
+              cy="43.8"
+              rx="11.2"
+              ry="3"
+              fill={accentFill}
               stroke={strokeMain}
-              strokeWidth="2.4"
+              strokeWidth="1.7"
             />
-            {/* Base Molding */}
-            <path
-              d="M29 82 C29 78 34 77 50 77 C66 77 71 78 71 82 Z"
-              fill={`url(#${trimGradId})`}
-              stroke={strokeMain}
-              strokeWidth="1.8"
-            />
-            {/* Sculpted Steed Body & Head */}
-            <path
-              d="M30 82 C30 73 34 65 38 58 C34 56 26 50 24 39 C23 28 32 18 42 16 C46 11 53 8 62 10 C62 14 65 17 69 20 C73 23 78 27 77 34 C76 39 71 42 66 43 C64 45 61 50 64 57 C68 66 71 74 71 82 Z"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2.4"
-            />
-            {/* Alert Pricked Ears */}
-            <path
-              d="M44 16 L49 6 L55 14 Z"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2"
-            />
-            <path
-              d="M52 14 L57 8 L62 13 Z"
-              fill={`url(#${trimGradId})`}
-              stroke={strokeMain}
-              strokeWidth="1.6"
-            />
-            {/* Flowing Mane Tufts */}
-            <path
-              d="M60 12 C64 16 68 20 66 26 C69 28 73 32 70 38 C72 43 73 50 69 57 C71 65 71 73 70 80"
-              stroke={strokeMain}
-              strokeWidth="2.2"
-              fill="none"
-              strokeLinecap="round"
-            />
-            {/* Expressive Horse Eye with Glint */}
-            <circle cx="38" cy="30" r="3.2" fill={strokeMain} />
-            <circle cx="37" cy="29" r="1.2" fill="#ffffff" />
-            {/* Flared Nostril */}
-            <ellipse cx="28" cy="42" rx="2" ry="3.5" transform="rotate(-15 28 42)" fill={strokeMain} />
-            {/* Bridle Muzzle Crease */}
-            <path
-              d="M25 47 C29 49 33 48 36 45"
-              stroke={strokeMain}
-              strokeWidth="1.8"
-              fill="none"
-              strokeLinecap="round"
-            />
-            {/* Muscular Neck Ridge & Jaw Highlight */}
-            <path
-              d="M42 56 C46 63 53 68 62 70"
-              stroke={highlightGlint}
-              strokeWidth="2.2"
-              fill="none"
-              strokeLinecap="round"
-            />
-          </g>
-        );
-
-      /* ============================================================
-       *  BISHOP (The Sacred Mitre)
-       * ============================================================ */
-      case 'b':
-        return (
-          <g id="bishop-master">
-            {/* Plinth Base */}
-            <path
-              d="M25 88 C25 83 32 82 50 82 C68 82 75 83 75 88 C75 91 67 92 50 92 C33 92 25 91 25 88 Z"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2.4"
-            />
-            {/* Gold Rim Band */}
-            <path
-              d="M30 82 C30 77 36 76 50 76 C64 76 70 77 70 82 Z"
-              fill={`url(#${trimGradId})`}
-              stroke={strokeMain}
-              strokeWidth="1.8"
-            />
-            {/* Tapered Waist Robe */}
-            <path
-              d="M35 76 C36 65 42 58 42 48 L58 48 C58 58 64 65 65 76 Z"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2.4"
-            />
-            {/* Mitre Collar Trim */}
-            <path
-              d="M36 48 C36 44 41 43 50 43 C59 43 64 44 64 48 C64 50 59 51 50 51 C41 51 36 50 36 48 Z"
-              fill={`url(#${trimGradId})`}
-              stroke={strokeMain}
-              strokeWidth="1.8"
-            />
-            {/* Sacred Ovoid Mitre */}
-            <path
-              d="M36 44 C34 32 40 18 50 14 C60 18 66 32 64 44 Z"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2.4"
-            />
-            {/* Iconic Diagonal Mitre Slit Cut */}
-            <path
-              d="M46 25 L58 37"
-              stroke={strokeMain}
-              strokeWidth="2.8"
-              strokeLinecap="round"
-            />
-            {/* Mitre Golden Cross Motif */}
-            <path
-              d="M49 20 L51 20 M50 18 L50 24"
-              stroke={gemColor}
-              strokeWidth="1.6"
-              strokeLinecap="round"
-            />
-            {/* Mitre Apex Pearl Finial */}
+            {/* 3D-Shaded Spherical Head */}
             <circle
               cx="50"
-              cy="12"
-              r="4.2"
-              fill={`url(#${trimGradId})`}
+              cy="29.5"
+              r="11.5"
+              fill={`url(#${sphereGradId})`}
               stroke={strokeMain}
-              strokeWidth="1.6"
+              strokeWidth="2.1"
             />
-            {/* Highlight Curve */}
+            {/* Crisp Specular Crescent */}
             <path
-              d="M42 38 C41 30 44 22 47 18"
-              stroke={highlightGlint}
+              d="M43.2 25.5 A7.5 7.5 0 0 1 51.5 21"
+              stroke={innerRim}
               strokeWidth="2"
               strokeLinecap="round"
               fill="none"
@@ -243,125 +104,124 @@ export const ChessPiece2D: React.FC<ChessPiece2DProps> = ({
         );
 
       /* ============================================================
-       *  ROOK (The Citadel Fortress)
+       *  ROOK (Championship Staunton Fortress)
        * ============================================================ */
       case 'r':
         return (
-          <g id="rook-master">
-            {/* Broad Plinth Base */}
+          <g>
+            <ellipse cx="50" cy="90" rx="28" ry="4.2" fill="rgba(0,0,0,0.36)" />
+            <ellipse cx="50" cy="88.2" rx="24.5" ry="2.6" fill={feltColor} stroke={strokeMain} strokeWidth="1.2" />
+            {/* Plinth Base */}
             <path
-              d="M23 88 C23 83 31 82 50 82 C69 82 77 83 77 88 C77 91 68 92 50 92 C32 92 23 91 23 88 Z"
+              d="M24.5 86 C24.5 81.5 32 79.5 50 79.5 C68 79.5 75.5 81.5 75.5 86 C75.5 88.2 66 89 50 89 C34 89 24.5 88.2 24.5 86 Z"
               fill={`url(#${bodyGradId})`}
               stroke={strokeMain}
-              strokeWidth="2.4"
+              strokeWidth="2.1"
+              strokeLinejoin="round"
             />
-            {/* Lower Torus Ring */}
+            {/* Metallic Base Molding */}
             <path
-              d="M28 82 C28 77 34 76 50 76 C66 76 72 77 72 82 Z"
-              fill={`url(#${trimGradId})`}
+              d="M29.5 79.5 C29.5 76 35 74.5 50 74.5 C65 74.5 70.5 76 70.5 79.5 Z"
+              fill={accentFill}
               stroke={strokeMain}
-              strokeWidth="1.8"
+              strokeWidth="1.7"
+              strokeLinejoin="round"
             />
-            {/* Heavy Stone Tower Walls */}
+            {/* Architectural Tapered Tower */}
             <path
-              d="M34 76 C35 62 38 52 38 38 L62 38 C62 52 65 62 66 76 Z"
+              d="M34 74.5 L37.5 39 L62.5 39 L66 74.5 Z"
               fill={`url(#${bodyGradId})`}
               stroke={strokeMain}
-              strokeWidth="2.4"
+              strokeWidth="2.1"
+              strokeLinejoin="round"
             />
-            {/* Tower Corbel Shelf Trim */}
-            <rect
-              x="31"
-              y="34"
-              width="38"
-              height="5"
-              rx="1.5"
-              fill={`url(#${trimGradId})`}
-              stroke={strokeMain}
-              strokeWidth="1.8"
-            />
-            {/* 4 Castellated Merlons & Embrasures */}
+            {/* Corbel Collar */}
             <path
-              d="M32 34 L32 18 L40 18 L40 24 L46 24 L46 18 L54 18 L54 24 L60 24 L60 18 L68 18 L68 34 Z"
+              d="M31.5 39 L37.5 39 L62.5 39 L68.5 39 L66.5 34 L33.5 34 Z"
+              fill={accentFill}
+              stroke={strokeMain}
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            />
+            {/* Classic 3-Merlon Battlements */}
+            <path
+              d="M31 34 L31 18.5 L39 18.5 L39 24.5 L45.5 24.5 L45.5 18.5 L54.5 18.5 L54.5 24.5 L61 24.5 L61 18.5 L69 18.5 L69 34 Z"
               fill={`url(#${bodyGradId})`}
               stroke={strokeMain}
-              strokeWidth="2.4"
+              strokeWidth="2.1"
+              strokeLinejoin="round"
             />
-            {/* Stone Wall Arrow Slit Embrazure */}
-            <rect
-              x="47.5"
-              y="48"
-              width="5"
-              height="16"
-              rx="2.5"
-              fill={strokeMain}
-              opacity="0.8"
-            />
-            {/* Fortress Wall Specular Highlight */}
+            {/* Masonry Detail & Specular Highlight */}
+            <line x1="36.5" y1="67.5" x2="63.5" y2="67.5" stroke={detailLine} strokeWidth="1.3" strokeLinecap="round" />
+            <line x1="38.5" y1="44" x2="61.5" y2="44" stroke={detailLine} strokeWidth="1.2" strokeLinecap="round" />
+            <line x1="40.5" y1="65" x2="42" y2="46" stroke={innerRim} strokeWidth="1.9" strokeLinecap="round" />
+          </g>
+        );
+
+      /* ============================================================
+       *  KNIGHT (Championship Staunton Carved Stallion)
+       * ============================================================ */
+      case 'n':
+        return (
+          <g>
+            <ellipse cx="50" cy="90" rx="28" ry="4.2" fill="rgba(0,0,0,0.36)" />
+            <ellipse cx="50" cy="88.2" rx="24.5" ry="2.6" fill={feltColor} stroke={strokeMain} strokeWidth="1.2" />
+            {/* Plinth Base */}
             <path
-              d="M39 72 C39 58 42 50 42 40"
-              stroke={highlightGlint}
+              d="M24.5 86 C24.5 81.5 32 79.5 50 79.5 C68 79.5 75.5 81.5 75.5 86 C75.5 88.2 66 89 50 89 C34 89 24.5 88.2 24.5 86 Z"
+              fill={`url(#${bodyGradId})`}
+              stroke={strokeMain}
+              strokeWidth="2.1"
+              strokeLinejoin="round"
+            />
+            {/* Metallic Base Molding */}
+            <path
+              d="M29.5 79.5 C29.5 76 35 74.5 50 74.5 C65 74.5 70.5 76 70.5 79.5 Z"
+              fill={accentFill}
+              stroke={strokeMain}
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            />
+            {/* Noble Staunton Horse Silhouette with Chiseled Jaw */}
+            <path
+              d="M32 74.5 C32 63.5 36.5 55.5 42.5 50 C39 48.5 35.5 48.5 32 49.5 C27 51 23 47.5 23 43.5 C23 39.5 27.5 34.5 31.5 30 C35 26 38.5 21.5 40.5 16.5 L44.5 10 L49 16.5 C56.5 15.5 64 19.5 68.5 27.5 C73.5 36.5 74.5 51.5 69 74.5 Z"
+              fill={`url(#${bodyGradId})`}
+              stroke={strokeMain}
+              strokeWidth="2.1"
+              strokeLinejoin="round"
+            />
+            {/* Back Ear Accent */}
+            <path
+              d="M49 16.5 L54 11 L56.5 17.5"
+              fill={accentFill}
+              stroke={strokeMain}
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            />
+            {/* Sculpted Mane & Shoulder Ridge */}
+            <path
+              d="M54 21 C61.5 25.5 66 37 64.5 53 C63.5 61 62.5 67 61.5 72"
+              stroke={detailLine}
               strokeWidth="2"
               strokeLinecap="round"
               fill="none"
             />
-          </g>
-        );
-
-      /* ============================================================
-       *  QUEEN (The Sovereign Empress)
-       * ============================================================ */
-      case 'q':
-        return (
-          <g id="queen-master">
-            {/* Plinth Base */}
             <path
-              d="M22 88 C22 83 30 82 50 82 C70 82 78 83 78 88 C78 91 69 92 50 92 C31 92 22 91 22 88 Z"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2.4"
+              d="M42.5 50 C46 47 49 44.5 50 40.5"
+              stroke={detailLine}
+              strokeWidth="1.6"
+              strokeLinecap="round"
+              fill="none"
             />
-            {/* Royal Gold Molding */}
+            {/* Crisp Eye & Nostril */}
+            <circle cx="38" cy="29.5" r="2.2" fill={strokeMain} />
+            <circle cx="37.4" cy="28.8" r="0.7" fill={isWhite ? '#ffffff' : '#cbd5e1'} />
+            <ellipse cx="28" cy="42.5" rx="1.6" ry="2.2" transform="rotate(-25 28 42.5)" fill={strokeMain} />
+            {/* Specular Rim */}
             <path
-              d="M28 82 C28 77 34 76 50 76 C66 76 72 77 72 82 Z"
-              fill={`url(#${trimGradId})`}
-              stroke={strokeMain}
-              strokeWidth="1.8"
-            />
-            {/* Fluted Royal Robe */}
-            <path
-              d="M34 76 C36 62 40 50 40 40 L60 40 C60 50 64 62 66 76 Z"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2.4"
-            />
-            {/* Royal Waist Sash */}
-            <path
-              d="M36 40 C36 36 41 35 50 35 C59 35 64 36 64 40 C64 42 59 43 50 43 C41 43 36 42 36 40 Z"
-              fill={`url(#${trimGradId})`}
-              stroke={strokeMain}
-              strokeWidth="1.8"
-            />
-            {/* 5-Pointed Scalloped Coronet */}
-            <path
-              d="M27 40 L23 20 L35 29 L50 14 L65 29 L77 20 L73 40 Z"
-              fill={`url(#${bodyGradId})`}
-              stroke={strokeMain}
-              strokeWidth="2.4"
-            />
-            {/* 5 Radiant Pearls on Crown Tips */}
-            <circle cx="23" cy="18" r="3.2" fill={gemColor} stroke={strokeMain} strokeWidth="1.4" />
-            <circle cx="35" cy="27" r="3.2" fill={gemColor} stroke={strokeMain} strokeWidth="1.4" />
-            <circle cx="50" cy="12" r="4.2" fill={gemColor} stroke={strokeMain} strokeWidth="1.6" />
-            <circle cx="65" cy="27" r="3.2" fill={gemColor} stroke={strokeMain} strokeWidth="1.4" />
-            <circle cx="77" cy="18" r="3.2" fill={gemColor} stroke={strokeMain} strokeWidth="1.4" />
-            {/* Central Diamond Medallion */}
-            <polygon points="50,26 53,30 50,34 47,30" fill={gemColor} stroke={strokeMain} strokeWidth="1" />
-            {/* Robe Specular Highlight */}
-            <path
-              d="M42 72 C41 60 44 48 44 42"
-              stroke={highlightGlint}
-              strokeWidth="2.2"
+              d="M37.5 69 C39 61 42 56 46 52"
+              stroke={innerRim}
+              strokeWidth="1.9"
               strokeLinecap="round"
               fill="none"
             />
@@ -369,81 +229,235 @@ export const ChessPiece2D: React.FC<ChessPiece2DProps> = ({
         );
 
       /* ============================================================
-       *  KING (The Imperial Monarch)
+       *  BISHOP (Championship Staunton Mitre)
+       * ============================================================ */
+      case 'b':
+        return (
+          <g>
+            <ellipse cx="50" cy="90" rx="27" ry="4.2" fill="rgba(0,0,0,0.36)" />
+            <ellipse cx="50" cy="88.2" rx="23.5" ry="2.6" fill={feltColor} stroke={strokeMain} strokeWidth="1.2" />
+            {/* Plinth Base */}
+            <path
+              d="M25.5 86 C25.5 81.5 32.5 79.5 50 79.5 C67.5 79.5 74.5 81.5 74.5 86 C74.5 88.2 66 89 50 89 C34 89 25.5 88.2 25.5 86 Z"
+              fill={`url(#${bodyGradId})`}
+              stroke={strokeMain}
+              strokeWidth="2.1"
+              strokeLinejoin="round"
+            />
+            {/* Metallic Base Molding */}
+            <path
+              d="M30 79.5 C30 76 36 74.5 50 74.5 C64 74.5 70 76 70 79.5 Z"
+              fill={accentFill}
+              stroke={strokeMain}
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            />
+            {/* Tapered Body */}
+            <path
+              d="M35 74.5 C37 63.5 42 56 42.5 47 L57.5 47 C58 56 63 63.5 65 74.5 Z"
+              fill={`url(#${bodyGradId})`}
+              stroke={strokeMain}
+              strokeWidth="2.1"
+              strokeLinejoin="round"
+            />
+            {/* Collar Ring */}
+            <ellipse
+              cx="50"
+              cy="45.8"
+              rx="11.5"
+              ry="3"
+              fill={accentFill}
+              stroke={strokeMain}
+              strokeWidth="1.7"
+            />
+            {/* Mitre Head with Classic Cleft */}
+            <path
+              d="M37 43.5 C35 32 41 20 50 15.5 C59 20 65 32 63 43.5 Z"
+              fill={`url(#${bodyGradId})`}
+              stroke={strokeMain}
+              strokeWidth="2.1"
+              strokeLinejoin="round"
+            />
+            {/* Diagonal Mitre Cleft */}
+            <path
+              d="M47 26.5 L57.5 37"
+              stroke={strokeMain}
+              strokeWidth="2.6"
+              strokeLinecap="round"
+            />
+            {/* Subtle Cross Motif */}
+            <path
+              d="M50 28.5 V35.5 M46.5 32 H53.5"
+              stroke={detailLine}
+              strokeWidth="1.5"
+              strokeLinecap="round"
+            />
+            {/* 3D Apex Finial */}
+            <circle
+              cx="50"
+              cy="12"
+              r="3.8"
+              fill={`url(#${sphereGradId})`}
+              stroke={strokeMain}
+              strokeWidth="1.7"
+            />
+            {/* Specular Rim */}
+            <path
+              d="M41.5 38 C41 31 43.5 24 46.5 20"
+              stroke={innerRim}
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </g>
+        );
+
+      /* ============================================================
+       *  QUEEN (Championship Staunton Coronet)
+       * ============================================================ */
+      case 'q':
+        return (
+          <g>
+            <ellipse cx="50" cy="90" rx="29" ry="4.2" fill="rgba(0,0,0,0.38)" />
+            <ellipse cx="50" cy="88.2" rx="25.5" ry="2.6" fill={feltColor} stroke={strokeMain} strokeWidth="1.2" />
+            {/* Plinth Base */}
+            <path
+              d="M23.5 86 C23.5 81.5 31 79.5 50 79.5 C69 79.5 76.5 81.5 76.5 86 C76.5 88.2 67 89 50 89 C33 89 23.5 88.2 23.5 86 Z"
+              fill={`url(#${bodyGradId})`}
+              stroke={strokeMain}
+              strokeWidth="2.1"
+              strokeLinejoin="round"
+            />
+            {/* Metallic Base Molding */}
+            <path
+              d="M28.5 79.5 C28.5 76 35 74.5 50 74.5 C65 74.5 71.5 76 71.5 79.5 Z"
+              fill={accentFill}
+              stroke={strokeMain}
+              strokeWidth="1.7"
+              strokeLinejoin="round"
+            />
+            {/* Fluted Royal Gown */}
+            <path
+              d="M33 74.5 C35 61.5 39 50 40 41 L60 41 C61 50 65 61.5 67 74.5 Z"
+              fill={`url(#${bodyGradId})`}
+              stroke={strokeMain}
+              strokeWidth="2.1"
+              strokeLinejoin="round"
+            />
+            {/* Collar Ring */}
+            <ellipse
+              cx="50"
+              cy="40"
+              rx="13.5"
+              ry="3"
+              fill={accentFill}
+              stroke={strokeMain}
+              strokeWidth="1.7"
+            />
+            {/* 5-Pointed Royal Coronet */}
+            <path
+              d="M35 38 L24 20.5 L37 29 L50 14.5 L63 29 L76 20.5 L65 38 Z"
+              fill={`url(#${bodyGradId})`}
+              stroke={strokeMain}
+              strokeWidth="2.1"
+              strokeLinejoin="round"
+            />
+            {/* Diadem Jewel Band */}
+            <path
+              d="M37 35 Q50 32.5 63 35"
+              stroke={detailLine}
+              strokeWidth="1.4"
+              fill="none"
+              strokeLinecap="round"
+            />
+            {/* 3D Coronet Tip Pearls */}
+            <circle cx="24" cy="19" r="2.9" fill={accentFill} stroke={strokeMain} strokeWidth="1.5" />
+            <circle cx="37" cy="27.5" r="2.6" fill={accentFill} stroke={strokeMain} strokeWidth="1.4" />
+            <circle cx="50" cy="12.5" r="3.4" fill={accentFill} stroke={strokeMain} strokeWidth="1.5" />
+            <circle cx="63" cy="27.5" r="2.6" fill={accentFill} stroke={strokeMain} strokeWidth="1.4" />
+            <circle cx="76" cy="19" r="2.9" fill={accentFill} stroke={strokeMain} strokeWidth="1.5" />
+            {/* Specular Rim */}
+            <path
+              d="M40.5 70 C41.5 59 43 49 44 44"
+              stroke={innerRim}
+              strokeWidth="1.9"
+              strokeLinecap="round"
+              fill="none"
+            />
+          </g>
+        );
+
+      /* ============================================================
+       *  KING (Championship Staunton Sovereign)
        * ============================================================ */
       case 'k':
         return (
-          <g id="king-master">
-            {/* Broad Imperial Base */}
+          <g>
+            <ellipse cx="50" cy="90" rx="29" ry="4.2" fill="rgba(0,0,0,0.38)" />
+            <ellipse cx="50" cy="88.2" rx="26" ry="2.6" fill={feltColor} stroke={strokeMain} strokeWidth="1.2" />
+            {/* Plinth Base */}
             <path
-              d="M21 88 C21 83 29 82 50 82 C71 82 79 83 79 88 C79 91 70 92 50 92 C30 92 21 91 21 88 Z"
+              d="M22.5 86 C22.5 81.5 31 79.5 50 79.5 C69 79.5 77.5 81.5 77.5 86 C77.5 88.2 68 89 50 89 C32 89 22.5 88.2 22.5 86 Z"
               fill={`url(#${bodyGradId})`}
               stroke={strokeMain}
-              strokeWidth="2.4"
+              strokeWidth="2.1"
+              strokeLinejoin="round"
             />
-            {/* Gold Pedestal Rim */}
+            {/* Metallic Base Molding */}
             <path
-              d="M27 82 C27 77 33 76 50 76 C67 76 73 77 73 82 Z"
-              fill={`url(#${trimGradId})`}
+              d="M27.5 79.5 C27.5 76 34 74.5 50 74.5 C66 74.5 72.5 76 72.5 79.5 Z"
+              fill={accentFill}
               stroke={strokeMain}
-              strokeWidth="1.8"
+              strokeWidth="1.7"
+              strokeLinejoin="round"
             />
-            {/* Grand Imperial Robe */}
+            {/* Sovereign Body */}
             <path
-              d="M33 76 C35 60 39 48 39 38 L61 38 C61 48 65 60 67 76 Z"
+              d="M32 74.5 C34.5 60.5 38.5 49 39.5 40 L60.5 40 C61.5 49 65.5 60.5 68 74.5 Z"
               fill={`url(#${bodyGradId})`}
               stroke={strokeMain}
-              strokeWidth="2.4"
+              strokeWidth="2.1"
+              strokeLinejoin="round"
             />
-            {/* Ermine Collar Fur Band */}
-            <rect
-              x="35"
-              y="35"
-              width="30"
-              height="6"
-              rx="2"
-              fill={`url(#${trimGradId})`}
+            {/* Collar Ring */}
+            <ellipse
+              cx="50"
+              cy="39"
+              rx="14"
+              ry="3"
+              fill={accentFill}
               stroke={strokeMain}
-              strokeWidth="1.8"
+              strokeWidth="1.7"
             />
-            {/* Imperial Crown Arches */}
+            {/* Imperial 3-Lobe Crown */}
             <path
-              d="M32 35 C28 22 36 15 50 15 C64 15 72 22 68 35 Z"
+              d="M36 37 C29.5 27 36 18 46 21 C48 18 52 18 54 21 C64 18 70.5 27 64 37 Z"
               fill={`url(#${bodyGradId})`}
               stroke={strokeMain}
-              strokeWidth="2.4"
+              strokeWidth="2.1"
+              strokeLinejoin="round"
             />
             {/* Crown Arch Ribs */}
             <path
-              d="M50 15 L50 35 M40 18 C44 24 45 30 45 35 M60 18 C56 24 55 30 55 35"
-              stroke={strokeInner}
-              strokeWidth="1.6"
+              d="M50 20 V36 M41 22 C43 27 44 32 44 36 M59 22 C57 27 56 32 56 36"
+              stroke={detailLine}
+              strokeWidth="1.4"
+              strokeLinecap="round"
               fill="none"
             />
-            {/* Imperial Maltese / Latin Golden Cross */}
-            <g id="king-cross">
-              {/* Vertical Cross Beam */}
-              <path
-                d="M47 3 L53 3 L53 15 L47 15 Z"
-                fill={gemColor}
-                stroke={strokeMain}
-                strokeWidth="1.6"
-              />
-              {/* Horizontal Cross Beam */}
-              <path
-                d="M43 6 L57 6 L57 10 L43 10 Z"
-                fill={gemColor}
-                stroke={strokeMain}
-                strokeWidth="1.6"
-              />
-              {/* Central Diamond Eye */}
-              <circle cx="50" cy="8" r="1.5" fill="#ffffff" />
-            </g>
-            {/* Robe Highlight Contour */}
+            {/* Classic Metallic Cross Finial */}
             <path
-              d="M41 72 C40 58 43 46 43 38"
-              stroke={highlightGlint}
-              strokeWidth="2.4"
+              d="M47.5 6.5 H52.5 V10.5 H56.5 V15 H52.5 V20 H47.5 V15 H43.5 V10.5 H47.5 Z"
+              fill={accentFill}
+              stroke={strokeMain}
+              strokeWidth="1.6"
+              strokeLinejoin="round"
+            />
+            {/* Specular Rim */}
+            <path
+              d="M40 70 C41 59 42.5 49 43.5 44"
+              stroke={innerRim}
+              strokeWidth="1.9"
               strokeLinecap="round"
               fill="none"
             />
@@ -453,61 +467,63 @@ export const ChessPiece2D: React.FC<ChessPiece2DProps> = ({
   };
 
   return (
-    <motion.div
-      className={`relative w-full h-full flex items-center justify-center pointer-events-none select-none ${className}`}
-      animate={{
-        scale: isSelected ? 1.15 : 1,
-        y: isSelected ? -8 : 0,
-        filter: isSelected
-          ? 'drop-shadow(0 14px 18px rgba(245, 158, 11, 0.45)) drop-shadow(0 4px 6px rgba(0,0,0,0.8))'
-          : 'drop-shadow(0 6px 8px rgba(0,0,0,0.55)) drop-shadow(0 2px 3px rgba(0,0,0,0.4))',
-      }}
-      transition={{ type: 'spring', stiffness: 450, damping: 26 }}
+    <div
+      className={`relative w-full h-full flex items-center justify-center pointer-events-none select-none will-change-transform transition-transform duration-150 ease-out ${
+        isSelected ? 'scale-110 -translate-y-1' : 'scale-100 translate-y-0'
+      } ${className}`}
     >
-      <svg
-        viewBox="0 0 100 100"
-        className="w-[88%] h-[88%] transition-transform duration-200"
-      >
+      <svg viewBox="0 0 100 100" className="w-[87%] h-[87%]">
         <defs>
-          {/* ============================================================
-           *  WHITE PIECE LUXURY PALETTE (Polished Imperial Ivory & Gold)
-           * ============================================================ */}
-          <linearGradient id={`${uid}-white-body`} x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="35%" stopColor="#fdfaf3" />
-            <stop offset="70%" stopColor="#f5eedc" />
-            <stop offset="90%" stopColor="#e8dcbe" />
-            <stop offset="100%" stopColor="#d5c29a" />
-          </linearGradient>
-
-          <linearGradient id={`${uid}-gold-trim`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#fffbeb" />
-            <stop offset="30%" stopColor="#fef08a" />
-            <stop offset="70%" stopColor="#d4af37" />
-            <stop offset="100%" stopColor="#92400e" />
-          </linearGradient>
-
-          {/* ============================================================
-           *  BLACK PIECE LUXURY PALETTE (Forged Damascus Obsidian & Platinum)
-           * ============================================================ */}
-          <linearGradient id={`${uid}-black-body`} x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stopColor="#4b5563" />
-            <stop offset="25%" stopColor="#374151" />
-            <stop offset="60%" stopColor="#1f2937" />
-            <stop offset="85%" stopColor="#111827" />
-            <stop offset="100%" stopColor="#0b0f19" />
-          </linearGradient>
-
-          <linearGradient id={`${uid}-silver-trim`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#ffffff" />
-            <stop offset="35%" stopColor="#e2e8f0" />
-            <stop offset="70%" stopColor="#94a3b8" />
-            <stop offset="100%" stopColor="#475569" />
-          </linearGradient>
+          {isWhite ? (
+            <>
+              {/* Imperial Boxwood / Ivory Body */}
+              <linearGradient id={bodyGradId} x1="12%" y1="0%" x2="88%" y2="100%">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="35%" stopColor="#f8f2e4" />
+                <stop offset="75%" stopColor="#e6d7b9" />
+                <stop offset="100%" stopColor="#c9b082" />
+              </linearGradient>
+              {/* 3D Spherical Ivory Highlight */}
+              <radialGradient id={sphereGradId} cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stopColor="#ffffff" />
+                <stop offset="45%" stopColor="#f5ecda" />
+                <stop offset="100%" stopColor="#c8af80" />
+              </radialGradient>
+              {/* Champagne Gold Trim */}
+              <linearGradient id={trimGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#fef6d8" />
+                <stop offset="45%" stopColor="#deb95a" />
+                <stop offset="100%" stopColor="#9c7928" />
+              </linearGradient>
+            </>
+          ) : (
+            <>
+              {/* Polished Ebony / Obsidian Body */}
+              <linearGradient id={bodyGradId} x1="12%" y1="0%" x2="88%" y2="100%">
+                <stop offset="0%" stopColor="#485163" />
+                <stop offset="30%" stopColor="#262c38" />
+                <stop offset="70%" stopColor="#141821" />
+                <stop offset="100%" stopColor="#080a0f" />
+              </linearGradient>
+              {/* 3D Spherical Obsidian Highlight */}
+              <radialGradient id={sphereGradId} cx="35%" cy="30%" r="70%">
+                <stop offset="0%" stopColor="#566075" />
+                <stop offset="45%" stopColor="#202632" />
+                <stop offset="100%" stopColor="#07090e" />
+              </radialGradient>
+              {/* Brushed Platinum Trim */}
+              <linearGradient id={trimGradId} x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#e2e8f0" />
+                <stop offset="50%" stopColor="#7c8b9e" />
+                <stop offset="100%" stopColor="#334155" />
+              </linearGradient>
+            </>
+          )}
         </defs>
-
         {renderPieceSvg()}
       </svg>
-    </motion.div>
+    </div>
   );
 };
+
+export const ChessPiece2D = React.memo(ChessPiece2DComponent);

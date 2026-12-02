@@ -38,6 +38,44 @@
   box-shadow: 0 15px 35px -5px rgba(0, 0, 0, 0.6), 0 0 15px rgba(212, 175, 55, 0.12);
 }
 
+/* Mobile GPU optimization: avoid expensive backdrop-blur compositing on small screens */
+@media (max-width: 767px) {
+  .glass-panel {
+    background: rgba(18, 20, 26, 0.92);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .glass-panel-gold {
+    background: linear-gradient(135deg, rgba(26, 29, 36, 0.96) 0%, rgba(18, 20, 26, 0.94) 100%);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@keyframes board-parry {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  25% { transform: translate3d(-2px, 1px, 0); }
+  50% { transform: translate3d(2px, -1px, 0); }
+  75% { transform: translate3d(-1px, 0, 0); }
+}
+
+@keyframes board-smash {
+  0%, 100% { transform: translate3d(0, 0, 0); }
+  15% { transform: translate3d(-5px, 4px, 0); }
+  35% { transform: translate3d(5px, -4px, 0); }
+  55% { transform: translate3d(-3px, 2px, 0); }
+  75% { transform: translate3d(2px, -1px, 0); }
+}
+
+.animate-board-parry {
+  animation: board-parry 0.26s ease-out;
+}
+
+.animate-board-smash {
+  animation: board-smash 0.32s ease-out;
+}
+
 /* Custom Luxury Scrollbar */
 ::-webkit-scrollbar {
   width: 6px;

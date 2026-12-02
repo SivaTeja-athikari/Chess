@@ -464,6 +464,8 @@ const Board3DScene: React.FC<Board3DSceneProps> = ({
         scale={16}
         blur={1.8}
         far={7}
+        resolution={256}
+        frames={1}
       />
     </>
   );
@@ -490,6 +492,8 @@ export const Chessboard3D: React.FC = () => {
       >
         <Canvas
           shadows
+          dpr={[1, 1.5]}
+          gl={{ powerPreference: 'high-performance', antialias: true }}
           camera={{ position: [0, 8.8, 9.4], fov: 48 }}
           className="w-full h-full cursor-grab active:cursor-grabbing"
         >

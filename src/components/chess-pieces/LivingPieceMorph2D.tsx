@@ -184,7 +184,7 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
             initial={{ scale: 0.3, opacity: 0.7 }}
             animate={{ scale: 1.8, opacity: 0 }}
             transition={{ duration: 0.55, delay: idx * 0.14, ease: 'easeOut' }}
-            className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-stone-300/40 blur-[2px] z-10"
+            className="absolute -translate-x-1/2 -translate-y-1/2 w-5 h-5 rounded-full bg-[radial-gradient(circle,rgba(214,211,209,0.5)_0%,transparent_70%)] z-10 will-change-transform"
           />
         ))}
 
@@ -254,7 +254,7 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
         }}
       >
         {/* Dynamic Ground Contact Shadow */}
-        <div className="absolute bottom-[6%] w-[68%] h-[18%] rounded-full bg-black/60 blur-[3px] pointer-events-none" />
+        <div className="absolute bottom-[6%] w-[68%] h-[18%] rounded-full bg-[radial-gradient(ellipse,rgba(0,0,0,0.65)_0%,transparent_72%)] pointer-events-none" />
 
         {act === 'victory' ? (
           <ChessPiece2D type={attackerType} color={attackerColor} />
@@ -308,7 +308,7 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
             }}
           >
             {/* Dynamic Ground Contact Shadow */}
-            <div className="absolute bottom-[6%] w-[66%] h-[18%] rounded-full bg-black/60 blur-[3px] pointer-events-none" />
+            <div className="absolute bottom-[6%] w-[66%] h-[18%] rounded-full bg-[radial-gradient(ellipse,rgba(0,0,0,0.65)_0%,transparent_72%)] pointer-events-none" />
 
             <div
               style={{ transform: `scaleX(${defenderScaleX})` }}
@@ -359,7 +359,7 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
             initial={{ scale: 0.2, opacity: 0.9 }}
             animate={{ scale: 1.5, opacity: 0 }}
             transition={{ duration: 0.25 }}
-            className="absolute -inset-3 rounded-full bg-amber-200/50 blur-[2px]"
+            className="absolute -inset-3 rounded-full bg-[radial-gradient(circle,rgba(253,230,138,0.65)_0%,transparent_70%)] will-change-transform"
           />
         </div>
       )}
@@ -427,12 +427,12 @@ export const LivingPieceMorph2D: React.FC<LivingPieceMorph2DProps> = ({
             initial={{ scale: 0.2, opacity: 0.9 }}
             animate={{ scale: 2.6, opacity: 0 }}
             transition={{ duration: 0.65, ease: 'easeOut' }}
-            className="absolute w-20 h-20 rounded-full bg-stone-300/45 blur-md"
+            className="absolute w-20 h-20 rounded-full bg-[radial-gradient(circle,rgba(214,211,209,0.55)_0%,transparent_70%)] will-change-transform"
           />
 
           {/* Shattering Stone / Marble Chunks flying outward */}
-          {Array.from({ length: 14 }).map((_, idx) => {
-            const angle = (idx / 14) * Math.PI * 2 + (idx % 2 === 0 ? 0.2 : -0.15);
+          {Array.from({ length: 8 }).map((_, idx) => {
+            const angle = (idx / 8) * Math.PI * 2 + (idx % 2 === 0 ? 0.2 : -0.15);
             const dist = 28 + (idx % 4) * 14;
             const size = 5 + (idx % 3) * 3;
             const isLightStone = victimColor === 'w';
