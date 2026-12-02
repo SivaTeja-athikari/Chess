@@ -315,6 +315,7 @@ export const useChessStore = create<ChessState>((set, get) => {
           turn: restoredGame.turn(),
           history,
           lastMove: last ? { from: last.from, to: last.to } : null,
+          activeCombat: null,
           whiteTime: wt,
           blackTime: bt,
           status,

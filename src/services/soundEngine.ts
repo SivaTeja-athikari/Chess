@@ -12,6 +12,18 @@ class SoundEngine {
   private bufferCache: Map<string, AudioBuffer> = new Map();
   private loadingUrls: Set<string> = new Set();
 
+  constructor() {
+    if (typeof window !== 'undefined') {
+      const unlock = () => {
+        this.initContext();
+        window.removeEventListener('pointerdown', unlock);
+        window.removeEventListener('keydown', unlock);
+      };
+      window.addEventListener('pointerdown', unlock, { once: true, passive: true });
+      window.addEventListener('keydown', unlock, { once: true, passive: true });
+    }
+  }
+
   private preloadUrl(url: string) {
     if (typeof window === 'undefined' || this.bufferCache.has(url) || this.loadingUrls.has(url)) {
       return;
