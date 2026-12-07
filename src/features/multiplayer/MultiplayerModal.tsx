@@ -88,7 +88,7 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({ isOpen, onCl
     : `https://chess.ownone.app/?room=${currentCode}`;
 
   const handleCreateNewRoom = () => {
-    const code = createMultiplayerRoom(multiplayerTimeLimit ?? undefined);
+    const code = createMultiplayerRoom(multiplayerTimeLimit);
     setStatusMessage(`New room ${code} ready. Share the link or code with your friend.`);
   };
 
@@ -150,6 +150,9 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({ isOpen, onCl
 
     setTimeout(() => {
       setIsSearching(false);
+      if (multiplayerRoom) {
+        leaveMultiplayerRoom();
+      }
       setGameMode('pvp-online');
       useChessStore.setState({
         playerWhite: { id: 'p1', name: 'Grandmaster (You)', avatar: '♔', rating: 2450, country: 'Global' },
@@ -240,7 +243,7 @@ export const MultiplayerModal: React.FC<MultiplayerModalProps> = ({ isOpen, onCl
                     {TIME_PRESETS.map((preset) => (
                       <button
                         key={preset.label}
-                        disabled={isRoomPlaying}
+                        disabled={isRoomPlaying || multiplayerRoom?.playerColor === 'b'}
                         onClick={() => {
                           setMultiplayerTimeLimitState(preset.seconds);
                           setMultiplayerTimeLimit(preset.seconds);

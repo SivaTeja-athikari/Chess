@@ -56,7 +56,7 @@ interface ChessState {
 
   // Online Multiplayer
   multiplayerRoom: MultiplayerRoom | null;
-  createMultiplayerRoom: (timeLimit?: number) => string;
+  createMultiplayerRoom: (timeLimit?: number | null) => string;
   setMultiplayerTimeLimit: (timeLimit: number | null) => void;
   joinMultiplayerRoom: (code: string) => Promise<boolean>;
   leaveMultiplayerRoom: () => void;
@@ -259,6 +259,11 @@ export const useChessStore = create<ChessState>((set, get) => {
       });
       confetti({ particleCount: 75, spread: 65 });
     },
+    onClockSync: (wt: number, bt: number) => {
+      if (myRole === 'guest') {
+        set({ whiteTime: wt, blackTime: bt });
+      }
+    },
     onTimeControlReceived: (newTimeLimit: number | null) => {
       set({
         timeLimit: newTimeLimit,
@@ -410,7 +415,7 @@ export const useChessStore = create<ChessState>((set, get) => {
     },
 
     multiplayerRoom: initialMultiplayerRoom,
-    createMultiplayerRoom: (timeLimit = 600) => {
+    createMultiplayerRoom: (timeLimit: number | null = 600) => {
       const code = `GM-${Math.floor(1000 + Math.random() * 9000)}`;
       const room: MultiplayerRoom = {
         code,
@@ -419,13 +424,14 @@ export const useChessStore = create<ChessState>((set, get) => {
         playerColor: 'w',
         timeLimit,
       };
+      const initialClock = timeLimit ?? 600;
       set({
         multiplayerRoom: room,
         gameMode: 'pvp-online',
         orientation: 'w',
         timeLimit,
-        whiteTime: timeLimit,
-        blackTime: timeLimit,
+        whiteTime: initialClock,
+        blackTime: initialClock,
         playerWhite: { id: 'host', name: 'You (White)', avatar: '♔', rating: 1850, country: 'Host' },
         playerBlack: { id: 'guest', name: 'Awaiting Player...', avatar: '⏳', rating: 1800, country: 'Online' },
       });
@@ -434,7 +440,7 @@ export const useChessStore = create<ChessState>((set, get) => {
       multiplayer.createRoom(
         code,
         'Host Grandmaster',
-        timeLimit,
+        timeLimit ?? 600,
         createMultiplayerHandlers(code, 'host', 'w')
       ).catch(() => {});
 
@@ -445,8 +451,8 @@ export const useChessStore = create<ChessState>((set, get) => {
         opponentName: 'Awaiting Player...',
         fen: new Chess().fen(),
         history: [],
-        whiteTime: timeLimit,
-        blackTime: timeLimit,
+        whiteTime: initialClock,
+        blackTime: initialClock,
         timeLimit,
         status: 'idle',
         winner: null,
@@ -519,7 +525,7 @@ export const useChessStore = create<ChessState>((set, get) => {
       multiplayer.sendLeave();
       multiplayer.leaveRoom();
       multiplayerSession.clear();
-      set({ multiplayerRoom: null });
+      set({ multiplayerRoom: null, orientation: 'w' });
       get().setGameMode('pve');
     },
 
@@ -529,7 +535,7 @@ export const useChessStore = create<ChessState>((set, get) => {
     isTimerActive: initialStatus === 'in_progress' || initialStatus === 'check',
 
     boardTheme: 'royal-wood',
-    viewMode: '2d',
+    viewMode: (typeof window !== 'undefined' && localStorage.getItem('ownone_chess_view_mode') === '3d') ? '3d' : '2d',
     orientation: initialOrientation,
     isMuted: false,
     soundVolume: 0.7,
@@ -567,6 +573,16 @@ export const useChessStore = create<ChessState>((set, get) => {
       }
 
       if (viewingMoveIndex !== null || isAiThinking) return;
+      const currentStatus = get().status;
+      if ([
+        'checkmate',
+        'stalemate',
+        'draw_repetition',
+        'draw_fifty_moves',
+        'draw_insufficient_material',
+        'resigned',
+        'timeout',
+      ].includes(currentStatus)) return;
       if (gameMode === 'pve' && turn === aiColor) return;
       if (gameMode === 'pvp-online' && multiplayerRoom && turn !== multiplayerRoom.playerColor) return;
 
@@ -891,8 +907,8 @@ export const useChessStore = create<ChessState>((set, get) => {
         legalMoves: [],
         lastMove: null,
         pendingPromotion: null,
-        whiteTime: timeLimit || 600,
-        blackTime: timeLimit || 600,
+        whiteTime: timeLimit ?? 600,
+        blackTime: timeLimit ?? 600,
         isTimerActive: false,
         capturedPieces: { w: [], b: [], scoreDiff: 0 },
         isAiThinking: false,
@@ -912,9 +928,9 @@ export const useChessStore = create<ChessState>((set, get) => {
             opponentName: multiplayerRoom.opponentName || 'Opponent',
             fen: newGame.fen(),
             history: [],
-            whiteTime: timeLimit || 600,
-            blackTime: timeLimit || 600,
-            timeLimit: timeLimit || 600,
+            whiteTime: timeLimit ?? 600,
+            blackTime: timeLimit ?? 600,
+            timeLimit,
             status: 'idle',
             winner: null,
           });
@@ -965,7 +981,7 @@ export const useChessStore = create<ChessState>((set, get) => {
         multiplayer.sendLeave();
         multiplayer.leaveRoom();
         multiplayerSession.clear();
-        set({ multiplayerRoom: null });
+        set({ multiplayerRoom: null, orientation: 'w' });
       }
       if (mode === 'pvp-local') {
         set({
@@ -997,7 +1013,10 @@ export const useChessStore = create<ChessState>((set, get) => {
     },
 
     setViewMode: (view: '2d' | '3d') => {
-      set({ viewMode: view });
+      try {
+        localStorage.setItem('ownone_chess_view_mode', view);
+      } catch {}
+      set({ viewMode: view, activeCombat: null });
     },
 
     setSoundMuted: (muted: boolean) => {
@@ -1049,6 +1068,12 @@ export const useChessStore = create<ChessState>((set, get) => {
       const puzzle = PUZZLES_DATABASE.find((p) => p.id === id);
       if (!puzzle) return;
 
+      if (get().gameMode === 'pvp-online') {
+        multiplayer.sendLeave();
+        multiplayer.leaveRoom();
+        multiplayerSession.clear();
+      }
+
       const pGame = new Chess(puzzle.fen);
       set({
         game: pGame,
@@ -1061,6 +1086,9 @@ export const useChessStore = create<ChessState>((set, get) => {
         selectedSquare: null,
         legalMoves: [],
         lastMove: null,
+        activeCombat: null,
+        isTimerActive: false,
+        multiplayerRoom: null,
         gameMode: 'puzzle',
         currentPuzzleId: id,
         puzzleState: 'solving',
@@ -1074,6 +1102,12 @@ export const useChessStore = create<ChessState>((set, get) => {
     loadOpening: (id: string) => {
       const opening = OPENINGS_DATABASE.find((o) => o.id === id);
       if (!opening) return;
+
+      if (get().gameMode === 'pvp-online') {
+        multiplayer.sendLeave();
+        multiplayer.leaveRoom();
+        multiplayerSession.clear();
+      }
 
       const oGame = new Chess();
       const records: MoveRecord[] = [];
@@ -1107,9 +1141,13 @@ export const useChessStore = create<ChessState>((set, get) => {
         selectedSquare: null,
         legalMoves: [],
         lastMove: records[records.length - 1] ? { from: records[records.length - 1].from, to: records[records.length - 1].to } : null,
+        activeCombat: null,
+        isTimerActive: false,
+        multiplayerRoom: null,
         gameMode: 'openings',
         currentOpeningId: id,
         openingMoveStep: records.length,
+        orientation: 'w',
         capturedPieces: calculateCapturedPieces(oGame),
       });
       sound.playClick();

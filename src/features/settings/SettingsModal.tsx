@@ -55,6 +55,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     restartGame,
     cinematicBattleMode,
     toggleCinematicBattleMode,
+    gameMode,
   } = useChessStore();
 
   const [activeTab, setActiveTab] = useState<'themes' | 'engine' | 'match'>('themes');
@@ -271,21 +272,29 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   <label className="text-xs font-semibold text-stone-400 uppercase tracking-wider block mb-2">
                     Clock Duration
                   </label>
+                  {gameMode === 'pvp-online' && (
+                    <p className="text-[11px] text-amber-300/90 mb-2 bg-amber-950/30 border border-amber-500/30 rounded-lg px-2.5 py-1.5">
+                      Clock settings are controlled by the host in the Multiplayer Lobby before the match starts.
+                    </p>
+                  )}
                   <div className="grid grid-cols-3 gap-2">
                     {TIME_PRESETS.map((preset) => {
                       const isSelected = timeLimit === preset.seconds;
+                      const isDisabled = gameMode === 'pvp-online';
                       return (
                         <button
                           key={preset.label}
+                          disabled={isDisabled}
                           onClick={() => {
+                            if (isDisabled) return;
                             useChessStore.setState({
                               timeLimit: preset.seconds,
-                              whiteTime: preset.seconds || 600,
-                              blackTime: preset.seconds || 600,
+                              whiteTime: preset.seconds ?? 600,
+                              blackTime: preset.seconds ?? 600,
                             });
                             restartGame();
                           }}
-                          className={`p-2.5 rounded-xl border text-center text-xs font-bold transition-all ${
+                          className={`p-2.5 rounded-xl border text-center text-xs font-bold transition-all disabled:opacity-40 disabled:cursor-not-allowed ${
                             isSelected
                               ? 'border-amber-400 bg-amber-500/20 text-amber-300 shadow-sm'
                               : 'border-stone-800 bg-stone-900/60 text-stone-400 hover:border-stone-700'

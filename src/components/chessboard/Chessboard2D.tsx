@@ -1,4 +1,5 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
+import { Chess } from 'chess.js';
 import { Square, PieceType, Color } from '../../types/chess';
 import { useChessStore } from '../../stores/useChessStore';
 import { BOARD_THEMES } from '../../constants/themes';
@@ -11,6 +12,8 @@ const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 export const Chessboard2D: React.FC = () => {
   const {
     game,
+    fen,
+    viewingMoveIndex,
     selectedSquare,
     legalMoves,
     lastMove,
@@ -27,6 +30,14 @@ export const Chessboard2D: React.FC = () => {
   } = useChessStore();
 
   const theme = BOARD_THEMES[boardTheme];
+  const displayGame = useMemo(() => {
+    if (viewingMoveIndex === null) return game;
+    try {
+      return new Chess(fen);
+    } catch {
+      return game;
+    }
+  }, [game, fen, viewingMoveIndex]);
   const [draggedSquare, setDraggedSquare] = useState<Square | null>(null);
   const [boardShake, setBoardShake] = useState<'none' | 'parry' | 'smash'>('none');
 
@@ -55,7 +66,7 @@ export const Chessboard2D: React.FC = () => {
   // Find king square if in check
   let checkSquare: Square | null = null;
   if (status === 'check' || status === 'checkmate') {
-    const board = game.board();
+    const board = displayGame.board();
     for (let r = 0; r < 8; r++) {
       for (let c = 0; c < 8; c++) {
         const p = board[r][c];
@@ -110,19 +121,17 @@ export const Chessboard2D: React.FC = () => {
   };
 
   return (
-    <div
-      className={`relative p-1.5 sm:p-2 rounded-2xl shadow-luxury bg-gradient-to-br from-[#2a1e14] via-[#1a140f] to-[#0d0a08] border border-amber-900/50 transition-transform duration-200 ease-out will-change-transform ${
-        boardShake === 'smash'
-          ? 'animate-board-smash sm:scale-[1.03]'
-          : boardShake === 'parry'
-          ? 'animate-board-parry sm:scale-[1.02]'
-          : activeCombat
-          ? 'sm:scale-[1.015]'
-          : ''
-      }`}
-    >
+    <div className="relative p-1.5 sm:p-2 rounded-2xl shadow-luxury bg-gradient-to-br from-[#2a1e14] via-[#1a140f] to-[#0d0a08] border border-amber-900/50 overflow-hidden">
       {/* Outer Metallic Bevel Frame */}
-      <div className="relative rounded-xl overflow-hidden border-2 border-[#d4af37]/35 shadow-[inset_0_2px_4px_rgba(255,255,255,0.15),inset_0_-2px_4px_rgba(0,0,0,0.7)]">
+      <div
+        className={`relative rounded-xl overflow-hidden border-2 border-[#d4af37]/35 shadow-[inset_0_2px_4px_rgba(255,255,255,0.15),inset_0_-2px_4px_rgba(0,0,0,0.7)] transition-transform duration-200 ease-out ${
+          boardShake === 'smash'
+            ? 'animate-board-smash'
+            : boardShake === 'parry'
+            ? 'animate-board-parry'
+            : ''
+        }`}
+      >
         {/* Dynamic Responsive Board Dimensions bound to Viewport Height with Guaranteed Player Card Padding */}
         <div className="relative aspect-square w-[calc(100vw-28px)] max-w-[660px] h-auto sm:w-[min(92vw,calc(100vh-165px),660px)] sm:h-[min(92vw,calc(100vh-165px),660px)] xl:w-[min(92vw,calc(100vh-165px),700px)] xl:h-[min(92vw,calc(100vh-165px),700px)] 2xl:w-[min(92vw,calc(100vh-165px),750px)] 2xl:h-[min(92vw,calc(100vh-165px),750px)]">
           <div className="grid grid-cols-8 grid-rows-8 w-full h-full">
@@ -130,7 +139,7 @@ export const Chessboard2D: React.FC = () => {
               displayFiles.map((file, fileIndex) => {
                 const square = `${file}${rank}` as Square;
                 const isLight = (rankIndex + fileIndex) % 2 === 0;
-                const piece = game.get(square);
+                const piece = displayGame.get(square);
 
                 const isSelected = selectedSquare === square;
                 const isLegalTarget = legalMoves.includes(square);

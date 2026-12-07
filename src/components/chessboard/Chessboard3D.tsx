@@ -1,7 +1,8 @@
-import React, { Suspense, useRef, useState, useEffect } from 'react';
+import React, { Suspense, useRef, useState, useEffect, useMemo } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, ContactShadows } from '@react-three/drei';
 import * as THREE from 'three';
+import { Chess } from 'chess.js';
 import { Square, PieceType, Color } from '../../types/chess';
 import { useChessStore } from '../../stores/useChessStore';
 import { BOARD_THEMES } from '../../constants/themes';
@@ -176,6 +177,8 @@ const Board3DScene: React.FC<Board3DSceneProps> = ({
 
   const {
     game,
+    fen,
+    viewingMoveIndex,
     selectedSquare,
     legalMoves,
     lastMove,
@@ -231,7 +234,15 @@ const Board3DScene: React.FC<Board3DSceneProps> = ({
   }, [activeCombat, clearActiveCombat, setCombatProgress]);
 
   const theme = BOARD_THEMES[boardTheme];
-  const board = game.board();
+  const displayGame = useMemo(() => {
+    if (viewingMoveIndex === null) return game;
+    try {
+      return new Chess(fen);
+    } catch {
+      return game;
+    }
+  }, [game, fen, viewingMoveIndex]);
+  const board = displayGame.board();
 
   let checkSquare: Square | null = null;
   if (status === 'check' || status === 'checkmate') {
@@ -378,7 +389,7 @@ const Board3DScene: React.FC<Board3DSceneProps> = ({
               {/* Legal Move Glowing Target Disc */}
               {isLegal && (
                 <mesh position={[0, 0.04, 0]} rotation={[-Math.PI / 2, 0, 0]}>
-                  <ringGeometry args={[0.15, 0.26, 32]} />
+                  <ringGeometry args={displayGame.get(square) ? [0.41, 0.47, 32] : [0.15, 0.26, 32]} />
                   <meshBasicMaterial color="#d4af37" transparent opacity={0.85} />
                 </mesh>
               )}
@@ -471,39 +482,76 @@ const Board3DScene: React.FC<Board3DSceneProps> = ({
   );
 };
 
+class Canvas3DErrorBoundary extends React.Component<
+  { children: React.ReactNode; onFallbackTo2D: () => void },
+  { hasError: boolean }
+> {
+  constructor(props: { children: React.ReactNode; onFallbackTo2D: () => void }) {
+    super(props);
+    this.state = { hasError: false };
+  }
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-6 text-center text-stone-300">
+          <p className="text-sm font-semibold text-amber-300">
+            3D WebGL stage could not be initialized on this device.
+          </p>
+          <button
+            onClick={this.props.onFallbackTo2D}
+            className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/40 text-amber-300 text-xs font-bold transition-colors"
+          >
+            Switch back to 2D Board
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
 export const Chessboard3D: React.FC = () => {
   const [cameraPreset, setCameraPreset] = useState<'perspective' | 'topdown' | 'lowangle'>(
     'perspective'
   );
   const [combatProgress, setCombatProgress] = useState<number | null>(null);
-  const { activeCombat } = useChessStore();
+  const { setViewMode } = useChessStore();
 
   return (
     <div className="relative aspect-square w-[calc(100vw-12px)] max-w-[660px] h-auto sm:w-[min(92vw,calc(100vh-165px),660px)] sm:h-[min(92vw,calc(100vh-165px),660px)] xl:w-[min(92vw,calc(100vh-165px),700px)] xl:h-[min(92vw,calc(100vh-165px),700px)] 2xl:w-[min(92vw,calc(100vh-165px),750px)] 2xl:h-[min(92vw,calc(100vh-165px),750px)] rounded-2xl overflow-hidden shadow-luxury border border-amber-900/50 bg-gradient-to-b from-[#12141a] to-[#0a0b0e]">
-      <Suspense
-        fallback={
-          <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-stone-400">
-            <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
-            <span className="text-xs font-mono font-semibold tracking-wider text-amber-300">
-              Rendering 3D Staunton Stage...
-            </span>
-          </div>
-        }
-      >
-        <Canvas
-          shadows
-          dpr={[1, 1.5]}
-          gl={{ powerPreference: 'high-performance', antialias: true }}
-          camera={{ position: [0, 8.8, 9.4], fov: 48 }}
-          className="w-full h-full cursor-grab active:cursor-grabbing"
-        >
-          <Board3DScene
-            cameraPreset={cameraPreset}
-            combatProgress={combatProgress}
-            setCombatProgress={setCombatProgress}
-          />
-        </Canvas>
-      </Suspense>
+      <div className="absolute inset-0">
+        <Canvas3DErrorBoundary onFallbackTo2D={() => setViewMode('2d')}>
+          <Suspense
+            fallback={
+              <div className="w-full h-full flex flex-col items-center justify-center gap-3 text-stone-400">
+                <div className="w-8 h-8 border-2 border-amber-400 border-t-transparent rounded-full animate-spin" />
+                <span className="text-xs font-mono font-semibold tracking-wider text-amber-300">
+                  Rendering 3D Staunton Stage...
+                </span>
+              </div>
+            }
+          >
+            <Canvas
+              shadows
+              dpr={[1, 1.5]}
+              gl={{ powerPreference: 'high-performance', antialias: true }}
+              camera={{ position: [0, 8.8, 9.4], fov: 48 }}
+              className="w-full h-full cursor-grab active:cursor-grabbing"
+            >
+              <Board3DScene
+                cameraPreset={cameraPreset}
+                combatProgress={combatProgress}
+                setCombatProgress={setCombatProgress}
+              />
+            </Canvas>
+          </Suspense>
+        </Canvas3DErrorBoundary>
+      </div>
 
       {/* Camera Presets Switcher */}
       <div className="absolute top-2.5 right-2.5 flex items-center gap-1 p-1 rounded-xl bg-black/70 backdrop-blur-md border border-white/10 shadow-lg">

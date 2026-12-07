@@ -1,10 +1,10 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useChessStore } from '../../stores/useChessStore';
-import { Trophy, RotateCcw, Eye, ShieldAlert, Award } from 'lucide-react';
+import { Trophy, RotateCcw, ShieldAlert, LogOut } from 'lucide-react';
 
 export const GameOverModal: React.FC = () => {
-  const { status, winner, restartGame, history, gameMode, playerWhite, playerBlack } = useChessStore();
+  const { status, winner, restartGame, history, gameMode, playerWhite, playerBlack, leaveMultiplayerRoom } = useChessStore();
 
   const isGameOver = [
     'checkmate',
@@ -95,6 +95,17 @@ export const GameOverModal: React.FC = () => {
               <RotateCcw className="w-4 h-4" />
               <span>Rematch</span>
             </motion.button>
+            {gameMode === 'pvp-online' && (
+              <motion.button
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                onClick={leaveMultiplayerRoom}
+                className="flex items-center justify-center gap-2 py-3 px-5 rounded-xl bg-stone-900 hover:bg-stone-800 text-stone-200 border border-stone-700 font-bold transition-all"
+              >
+                <LogOut className="w-4 h-4 text-stone-400" />
+                <span>Leave Room</span>
+              </motion.button>
+            )}
           </div>
         </motion.div>
       </div>
