@@ -65,6 +65,6 @@ export const PUZZLES_DATABASE: Puzzle[] = [
     solutionMoves: ['Ke4', 'Kf6', 'Kf4'],
     theme: 'King Opposition',
     description: 'Seize the essential opposition to escort your central pawn to coronation.',
-    hint: 'March the king forward to dominate the opposition.',
+    hint: 'March the king forward to dominate the opposition. ',
   },
 ];
